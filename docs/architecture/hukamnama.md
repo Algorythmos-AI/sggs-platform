@@ -92,8 +92,11 @@ BaniDB is not used: its terms allow personal, non-commercial use only.
 
 `corpus.resolve` compares the page's verse words with the corpus under the locate key in
 `hukamnama/locate.py`: Unicode NFC, zero-width characters dropped, SGPC's legacy-font form of the
-subjoined ha read as the corpus writes it, dandas treated as separators, verse numbers dropped from
-verse bodies. There is **no fuzzy tier**. A day publishes automatically only when all four hold
+subjoined ha read as the corpus writes it, a stray legacy-font sihari (an ASCII `i` before a
+consonant cluster, left by SGPC's converter: `ਸੰiਙਆ` on 29 Nov 2026, #475/#476) read in logical
+order after the cluster, dandas treated as separators, verse numbers dropped from verse bodies. Any
+other Latin letter still makes the page a parse error, and the error names the letter and where it
+is. There is **no fuzzy tier**. A day publishes automatically only when all four hold
 (`engine.py`):
 
 1. hs.sgpc.net parses into a complete card dated today in Amritsar.

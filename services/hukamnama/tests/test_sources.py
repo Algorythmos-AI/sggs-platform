@@ -2,11 +2,12 @@ import unittest
 from datetime import date
 
 from hukamnama.sources import ParseError, parse_hs, parse_mukhwak
-from tests.helpers import fixture
+from tests.helpers import fixture, home_2026_11_29
 
 HS = fixture("hs-2026-11-09.html")
 HOME = fixture("sgpc-home-2026-11-09.html")
 HOME_FRIDAY = fixture("sgpc-home-2026-11-20.html")   # a Friday: weekday written with U+0A36
+HS_29 = fixture("hs-2026-11-29.html")                 # SGPC's own text, with a stray legacy sihari
 
 
 class HsParserTests(unittest.TestCase):
@@ -38,6 +39,23 @@ class HsParserTests(unittest.TestCase):
         self.assertRejects(HS.replace("09-11-2026", "09-11-2026 05:30 AM 10-11-2026"), "two dates")
         self.assertRejects("", "empty body")
         self.assertRejects("<html><body>Service Unavailable</body></html>", "an error page")
+
+    def test_reads_the_29_november_page_with_its_stray_legacy_sihari(self):
+        # #475/#476: one ASCII i (ਸੰiਙਆ) made the whole day "not Unicode Gurmukhi"; nothing published
+        self.assertIn("ਸੰiਙਆ", HS_29)
+        c = parse_hs(HS_29)
+        self.assertEqual((c.amritsar_date, c.ang, c.title), (date(2026, 11, 29), 609, "ਸੋਰਠਿ ਮਹਲਾ ੫ ॥"))
+        self.assertEqual(c.body_words[:3], ("ਪੁਤ੍ਰ", "ਕਲਤ੍ਰ", "ਲੋਕ"))
+        self.assertIn("ਸੰਙਿਆ", c.body_words)
+        self.assertEqual(len(c.body_words), 80)
+        self.assertFalse(any(ch.isascii() and ch.isalpha() for w in c.body_words for ch in w))
+
+    def test_any_other_latin_letter_still_rejects_and_is_named(self):
+        for residue in ("ਸੰIਙਆ", "ਸੰਙਆi", "ਸੰfਙਆ"):
+            with self.assertRaises(ParseError) as e:
+                parse_hs(HS_29.replace("ਸੰiਙਆ", residue))
+            self.assertIn("non-Gurmukhi letter", str(e.exception))
+            self.assertIn(residue, str(e.exception), "the error names where the letter is")
 
     def test_yesterdays_page_parses_with_its_own_date(self):
         self.assertEqual(parse_hs(HS.replace("09-11-2026", "08-11-2026")).amritsar_date, date(2026, 11, 8))
@@ -96,6 +114,19 @@ class MukhwakParserTests(unittest.TestCase):
             self.assertNotEqual(text, HOME)
             c = parse_mukhwak(text)
             self.assertEqual(c.body_words[-1], kept, msg=tail)
+
+    def test_reads_the_29_november_marquee(self):
+        c = parse_mukhwak(home_2026_11_29())
+        self.assertEqual((c.amritsar_date, c.ang), (date(2026, 11, 29), 609))
+        self.assertEqual((c.body_words[0], c.body_words[-1]), ("ਪੁਤ੍ਰ", "ਅਸਨੇਹੀ"))
+
+    def test_the_marquee_gets_the_same_legacy_sihari_repair(self):
+        # deliberate: the veto compares on the same locate key, so a stray i on sgpc.net is read the
+        # same way as on hs.sgpc.net, and any other Latin letter is still refused
+        self.assertEqual(parse_mukhwak(HOME.replace("ਸਾਸਿ ਸਾਸਿ", "ਸਾiਸ ਸਾਸਿ")).body_words,
+                         parse_mukhwak(HOME).body_words)
+        with self.assertRaises(ParseError):
+            parse_mukhwak(HOME.replace("ਸਾਸਿ ਸਾਸਿ", "ਸਾIਸ ਸਾਸਿ"))
 
     def test_reads_a_friday_marquee(self):
         c = parse_mukhwak(HOME_FRIDAY)

@@ -18,7 +18,7 @@ from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 
 from . import USER_AGENT
-from .locate import gurmukhi_int, is_gurmukhi_text, locate_text, words
+from .locate import gurmukhi_int, is_gurmukhi_text, locate_text, non_gurmukhi_letters, words
 
 HS_URL = "https://hs.sgpc.net/"
 MUKHWAK_URL = "https://sgpc.net/"
@@ -136,14 +136,18 @@ def parse_hs(html: str) -> Candidate:
     if len(texts) != 1:
         raise ParseError(f"expected one verse block in the card, found {len(texts)}")
     verses = t.text(texts[0])
-    if not is_gurmukhi_text(verses):
-        raise ParseError("verse block is not Unicode Gurmukhi (legacy font?)")
+    # judged on the locate key, which repairs a stray legacy sihari (29 Nov 2026: ਸੰiਙਆ); any other
+    # Latin letter still rejects the page, and the error names it so the owner can see what it was
+    if not is_gurmukhi_text(locate_text(verses)):
+        bad = non_gurmukhi_letters(locate_text(verses))
+        raise ParseError(f"verse block is not Unicode Gurmukhi: {len(bad)} non-Gurmukhi letter(s), "
+                         f"first {', '.join(bad[:3]) or 'none (no letters)'}")
     body = tuple(words(verses))
     if len(body) < MIN_WORDS:
         raise ParseError(f"verse block too short ({len(body)} words): incomplete page?")
     titles = [i for i, e in enumerate(t.els) if e.tag == "h4" and t.within(i, card)]
     title = t.text(titles[0]) if titles else None
-    if title is not None and not is_gurmukhi_text(title):
+    if title is not None and not is_gurmukhi_text(locate_text(title)):
         title = None
     angs = {gurmukhi_int(m) for m in _ANG.findall(t.text(card))}
     if len(angs) != 1:
