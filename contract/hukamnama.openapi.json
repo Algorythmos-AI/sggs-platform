@@ -69,6 +69,12 @@
          "type": "string"
         },
         "description": "`public, max-age=60` when published; `public, max-age=30` when pending."
+       },
+       "Vary": {
+        "schema": {
+         "type": "string"
+        },
+        "description": "`User-Agent`. Caches must not share one client's answer with another."
        }
       }
      },

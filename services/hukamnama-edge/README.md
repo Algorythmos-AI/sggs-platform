@@ -28,6 +28,17 @@ Anything else is 404 and never reaches the service.
   UTC+05:30). A file is served only when its own `amritsar_date` equals the date asked for, it
   says `published`, and it carries lines and a `range_sha256`. Otherwise the answer is 503
   `no-store`, never a different day.
+- **The iOS app before publication (temporary stopgap, 2026-12-03).** Gurbani Soul iOS 1.7.7
+  ignores `pending.latest`, so a fresh install had nothing to read from 00:00 IST until the day
+  was published. For `GET /v1/hukamnama/today` from the app only (its URLSession `User-Agent`,
+  `APP_UA` in `src/core.js`), while today has no file, the service is not paused and the index
+  names an earlier `latest`, the answer is that day's own record, unchanged and under **its own**
+  `amritsar_date`, plus `"fallback_for": "<today>"`, with `X-Hukamnama-Fallback: latest` and
+  `Cache-Control: private, no-store`. Any problem with that file falls back to the ordinary
+  pending answer. Every `/today` answer carries `Vary: User-Agent`. Every other client and every
+  other route is unchanged. `LOG_TODAY_UA=1` (a plain variable) logs one line per `/today` read
+  (agent, branch, status; no address), to confirm the app's agent; leave it unset otherwise.
+  Remove the stopgap once iOS 1.7.7 is no longer in use (1.7.8 reads `latest` itself).
 - **Pending, not held.** A day without a file is `pending`. A held day has no file, so the
   word `held` never appears in the public API.
 - **Never ahead.** A future date is 404 even if a file for it exists; the list drops any day

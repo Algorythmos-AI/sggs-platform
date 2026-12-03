@@ -425,6 +425,11 @@ def build() -> dict:
             "Whether today's Hukamnama is published yet, and the latest published date.",
             {"200": ok(ref("Status"), "The API's status.", "`" + cache_of(got, "status") + "`.")})["get"], "tags": ["Status"]}},
     }
+    # The body of /today depends on the client (the iOS app is answered with the latest published day,
+    # under its own date, before today's is out), so shared caches must key it by User-Agent.
+    paths["/v1/hukamnama/today"]["get"]["responses"]["200"]["headers"]["Vary"] = {
+        "schema": {"type": "string"},
+        "description": "`User-Agent`. Caches must not share one client's answer with another."}
     return {
         "openapi": "3.1.0",
         "info": {

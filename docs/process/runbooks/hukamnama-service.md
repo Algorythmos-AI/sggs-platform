@@ -282,6 +282,19 @@ audited), `push_auth_failed` (403: the key was revoked or the IDs are wrong; the
 (also a 20-minute pause), `device_flood` (the new-device cap was
 hit). To push a corrected day again: `python -m hukamnama resend <date> --by <you> --reason "…"`.
 
+## The iOS 1.7.7 stopgap on the edge (2026-12-03)
+
+iOS 1.7.7 showed "Not yet published" with nothing to read from 00:00 IST until the day was
+published (Australian mornings, UK evenings), because it ignores `pending.latest`. The edge Worker
+now answers the app's own `/today` requests in that window with the latest published day, under
+its own date (`services/hukamnama-edge/README.md`). It needs nothing on the service.
+
+- Deploy it like any Worker change (by hand, `npx wrangler deploy` or the dashboard editor);
+  keep a copy of the live bundle first, so a rollback is one paste.
+- To confirm the app's `User-Agent`, set the plain variable `LOG_TODAY_UA=1`, relaunch the app,
+  read the Worker's live logs, then remove the variable.
+- Remove the stopgap (and `APP_UA`) once iOS 1.7.7 is no longer in use.
+
 ## Not yet
 
 The R2 copy of the fetch archive.
