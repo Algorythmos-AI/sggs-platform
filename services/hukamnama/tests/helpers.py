@@ -35,3 +35,15 @@ class FakeFetcher:
         if body is None:
             return Fetched(503, None, None, utc(2026, 1, 1))
         return Fetched(200, body, None, utc(2026, 1, 1))
+
+
+def home_2026_11_29() -> str:
+    """The sgpc.net marquee for Sunday 29 Nov 2026, rebuilt on the 9 Nov page from SGPC's own archive
+    record for the day (heading, the first verse up to ॥੧॥, footer, Ang 609). SGPC's page for that
+    morning is only in the service's archive (#475/#476)."""
+    home = fixture("sgpc-home-2026-11-09.html")
+    s = home.index("ਧਨਾਸਰੀ ਮਹਲਾ ੫॥")
+    e = home.index("(ਅੰਗ: ੬੭੩)") + len("(ਅੰਗ: ੬੭੩)")
+    return (home[:s] + "ਸੋਰਠਿ ਮਹਲਾ ੫ ॥\n"
+            "ਪੁਤ੍ਰ ਕਲਤ੍ਰ ਲੋਕ ਗ੍ਰਿਹ ਬਨਿਤਾ ਮਾਇਆ ਸਨਬੰਧੇਹੀ ॥ ਅੰਤ ਕੀ ਬਾਰ ਕੋ ਖਰਾ ਨ ਹੋਸੀ ਸਭ ਮਿਥਿਆ ਅਸਨੇਹੀ ॥੧॥\n"
+            "ਐਤਵਾਰ, ੧੪ ਮੱਘਰ (ਸੰਮਤ ੫੫੮ ਨਾਨਕਸ਼ਾਹੀ) ੨੯ ਨਵੰਬਰ, ੨੦੨੬ (ਅੰਗ: ੬੦੯)" + home[e:])
