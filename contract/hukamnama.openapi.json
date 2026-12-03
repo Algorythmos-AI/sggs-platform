@@ -31,7 +31,7 @@
      "Hukamnama"
     ],
     "summary": "Today's Hukamnama",
-    "description": "The Hukamnama for the current date in Amritsar (UTC+05:30), wherever the request comes from. Before it is published, usually until about 05:30 in the morning there, the answer is `pending` and names the latest published date. A day is never served under another day's date.",
+    "description": "The Hukamnama for the current date in Amritsar (UTC+05:30), wherever the request comes from. Before it is published, usually until about 05:30 in the morning there, the answer is `pending` and names the latest published date. A day is never served under another day's date. The Gurbani Soul app's own requests are answered in that window with the latest published day instead, under its own date and marked `fallback_for`, so every answer says `Vary: User-Agent`.",
     "parameters": [],
     "responses": {
      "200": {
@@ -68,7 +68,13 @@
         "schema": {
          "type": "string"
         },
-        "description": "`public, max-age=60` when published; `public, max-age=30` when pending."
+        "description": "`public, max-age=60` when published; `public, max-age=30` when pending; `private, no-store` for the app's answer with `fallback_for`."
+       },
+       "Vary": {
+        "schema": {
+         "type": "string"
+        },
+        "description": "`User-Agent`. Caches must not share one client's answer with another."
        }
       }
      },
@@ -597,6 +603,11 @@
      "translation": {
       "$ref": "#/components/schemas/Translation",
       "description": "Present only when the lines carry `en`: whose translation it is."
+     },
+     "fallback_for": {
+      "type": "string",
+      "format": "date",
+      "description": "Present only on `/today` answers to the Gurbani Soul app before today's Hukamnama is published: today's date in Amritsar. The record itself is the latest published day, under its own `amritsar_date`."
      },
      "rahao_gurmukhi": {
       "type": "array",

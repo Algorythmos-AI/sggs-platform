@@ -227,6 +227,14 @@ serves a future date, and answers 503 rather than another day's text. Device reg
 (required for a Custom Domain, which has nothing behind its hostname), otherwise to the same URL. The routes, caching and errors are on
 [the Hukamnama API](../api/hukamnama.md) page.
 
+One temporary exception, for the iOS app only (2026-12-03): iOS 1.7.7 ignores `pending.latest`, so
+before today's day was published a fresh install had nothing to read. For the app's own
+`/v1/hukamnama/today` requests (matched by its URLSession `User-Agent`) in that window, the Worker
+answers with the latest published day's record under **its own** date, plus `fallback_for`, never
+while paused and never relabelled as today; the app still proves the lines on the device. Every
+`/today` answer says `Vary: User-Agent`, and other clients see no change. It is removed once 1.7.7
+is gone ([the edge Worker README](../../services/hukamnama-edge/README.md)).
+
 ## Hosting and environments
 
 | | Staging | Production |
