@@ -192,7 +192,9 @@ async function day(request, env, today, arg) {
 // app still proves its lines against its own corpus before showing one. Every other client
 // keeps the documented contract byte for byte. Nothing is served while the service is paused.
 
-/** URLSession's default User-Agent for the Gurbani Soul app ("<name>/<build> CFNetwork/… Darwin/…"). */
+/** URLSession's default User-Agent for the Gurbani Soul app ("<name>/<build> CFNetwork/… Darwin/…").
+ * Confirmed in production 2026-12-03: the App Store 1.7.7 build sends
+ * "Gurbani%20Soul/1 CFNetwork/3896.200.61 Darwin/27.2.0" (pinned in test/core.test.mjs). */
 export const APP_UA = /^(Gurbani%20Soul|SGGS)\/\d+ CFNetwork\/\S+ Darwin\/\S+/;
 
 export function isApp(request) {

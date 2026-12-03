@@ -364,6 +364,18 @@ test("the response is the file's record, byte for byte in its Gurmukhi", async (
 
 const APP = { headers: { "User-Agent": "Gurbani%20Soul/1 CFNetwork/3860.100.1 Darwin/25.1.0" } };
 const APP_EXE = { headers: { "User-Agent": "SGGS/1 CFNetwork/3860.100.1 Darwin/25.1.0" } };
+// Captured from production on 2026-12-03: the App Store build of Gurbani Soul 1.7.7 (1) on iOS 27.2,
+// logged by the Worker's temporary LOG_TODAY_UA line, which took the fallback branch.
+const APP_STORE_1_7_7 = { headers: { "User-Agent": "Gurbani%20Soul/1 CFNetwork/3896.200.61 Darwin/27.2.0" } };
+
+test("the real App Store 1.7.7 agent gets the fallback", async () => {
+  assert.ok(APP_UA.test(APP_STORE_1_7_7.headers["User-Agent"]));
+  const { res, body } = await get("/v1/hukamnama/today", { BUCKET: bucket(["2026-11-09", "2026-11-10"]) }, BEFORE, APP_STORE_1_7_7);
+  assert.equal(res.status, 200);
+  assert.equal(body.amritsar_date, "2026-11-10");
+  assert.equal(body.fallback_for, "2026-11-11");
+  assert.equal(res.headers.get("X-Hukamnama-Fallback"), "latest");
+});
 
 test("the app pattern matches the app's URLSession agents and nothing broader", () => {
   for (const ua of [APP.headers["User-Agent"], APP_EXE.headers["User-Agent"], "Gurbani%20Soul/12 CFNetwork/1.0 Darwin/24.0.0"]) {

@@ -293,6 +293,11 @@ its own date (`services/hukamnama-edge/README.md`). It needs nothing on the serv
   keep a copy of the live bundle first, so a rollback is one paste.
 - To confirm the app's `User-Agent`, set the plain variable `LOG_TODAY_UA=1`, relaunch the app,
   read the Worker's live logs, then remove the variable.
+- Deployed 2026-12-03 (Worker version `ad1e59d5`; the pre-stopgap version is `54627d41`, the
+  `wrangler rollback` target). Confirmed the same day with an App Store 1.7.7 install: it sent
+  `Gurbani%20Soul/1 CFNetwork/3896.200.61 Darwin/27.2.0` and took the fallback. That agent is pinned
+  in `test/core.test.mjs`. A developer-built app talks to staging, which is not behind the Worker,
+  so only a store or TestFlight-appstore install can confirm this.
 - Remove the stopgap (and `APP_UA`) once iOS 1.7.7 is no longer in use.
 
 ## Not yet
