@@ -136,10 +136,14 @@ def ask(snapshot: Path, requests: list[dict]) -> list[dict]:
 
 
 D = DAYS[1][0].isoformat()
+# The Gurbani Soul iOS app's URLSession agent: before publication /today answers it with the latest
+# published day (services/hukamnama-edge `appFallback`), so the spec samples that answer too.
+APP_UA = {"User-Agent": "Gurbani%20Soul/1 CFNetwork/3860.100.1 Darwin/25.1.0"}
 REQUESTS = {
-    # name: (path, now)
+    # name: (path, now[, request headers])
     "today": ("/v1/hukamnama/today", TODAY),
     "today_pending": ("/v1/hukamnama/today", BEFORE),
+    "today_app": ("/v1/hukamnama/today", BEFORE, APP_UA),
     "day": (f"/v1/hukamnama/{D}", TODAY),
     "day_first": (f"/v1/hukamnama/{DAYS[0][0].isoformat()}", TODAY),
     "day_pending": ("/v1/hukamnama/2026-11-05", TODAY),
@@ -167,7 +171,7 @@ def samples() -> dict[str, list[dict]]:
     """name -> the answers to that request, from each snapshot."""
     with tempfile.TemporaryDirectory() as t:
         dirs = snapshots(Path(t))
-        reqs = [{"path": p, "now": now} for p, now in REQUESTS.values()]
+        reqs = [{"path": r[0], "now": r[1], "headers": r[2] if len(r) > 2 else {}} for r in REQUESTS.values()]
         out: dict[str, list[dict]] = {k: [] for k in (*REQUESTS, *EMPTY)}
         for d in dirs.values():
             for name, ans in zip(REQUESTS, ask(d, reqs)):
@@ -210,6 +214,9 @@ FIELDS = {
         "terms_url": "The terms of use.",
         "lines": "Every line of the range, in order.",
         "translation": "Present only when the lines carry `en`: whose translation it is.",
+        "fallback_for": "Present only on `/today` answers to the Gurbani Soul app before today's Hukamnama is "
+                        "published: today's date in Amritsar. The record itself is the latest published day, "
+                        "under its own `amritsar_date`.",
     },
     "Line": {
         "id": "The corpus id of the line.",
@@ -266,7 +273,7 @@ FIELDS = {
 ENUMS = {("Hukamnama", "status"): ["published"], ("Pending", "status"): ["pending"],
          ("Status", "status_today"): ["published", "pending"]}
 FORMATS = {"amritsar_date": "date", "latest": "date", "published_at": "date-time", "expected_by": "date-time",
-           "corrected_at": "date-time",
+           "corrected_at": "date-time", "fallback_for": "date",
            "url": "uri", "terms_url": "uri"}
 
 
@@ -303,7 +310,11 @@ def components(got: dict) -> dict:
                 out.append(ans["body"])
         return out
 
-    day = merged(bodies("today", "day", "day_first") + [i for b in bodies("list_lines") for i in b["items"]])
+    for ans in got["today_app"]:
+        b = ans["body"]
+        if not (b.get("status") == "published" and b.get("fallback_for") and b["amritsar_date"] < b["fallback_for"]):
+            raise SystemExit("sample today_app: the app was not answered with an earlier published day")
+    day = merged(bodies("today", "today_app", "day", "day_first") + [i for b in bodies("list_lines") for i in b["items"]])
     line = day["properties"]["lines"]["items"]
     attribution = day["properties"]["attribution"]
     translation = day["properties"]["translation"]
@@ -398,9 +409,12 @@ def build() -> dict:
             "today", "Today's Hukamnama",
             "The Hukamnama for the current date in Amritsar (UTC+05:30), wherever the request comes from. "
             "Before it is published, usually until about 05:30 in the morning there, the answer is `pending` "
-            "and names the latest published date. A day is never served under another day's date.",
+            "and names the latest published date. A day is never served under another day's date. "
+            "The Gurbani Soul app's own requests are answered in that window with the latest published day "
+            "instead, under its own date and marked `fallback_for`, so every answer says `Vary: User-Agent`.",
             {"200": ok(one_day, "Today's Hukamnama, or a pending answer.",
-                       f"`{cache_of(got, 'today')}` when published; `{cache_of(got, 'today_pending')}` when pending.")}),
+                       f"`{cache_of(got, 'today')}` when published; `{cache_of(got, 'today_pending')}` when pending; "
+                       f"`{cache_of(got, 'today_app')}` for the app's answer with `fallback_for`.")}),
         "/v1/hukamnama/{date}": op(
             "day", "One day's Hukamnama",
             "One day, by its date in Amritsar. A day with no published Hukamnama answers `pending`. "
