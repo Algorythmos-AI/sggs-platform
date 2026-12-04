@@ -196,6 +196,24 @@ jobs:
             --max-turns 40
             --allowedTools "Read,Glob,Grep,Edit(docs/**),Bash(python3 tools/docs_check.py),Bash(python3 tools/docs_check.py:*),Bash(python3 tools/docs_coupling.py:*),Bash(python3 tools/gurmukhi_diff.py:*),Bash(git log:*),Bash(git diff:*),Bash(git show:*)"
             --disallowedTools "Write,NotebookEdit,WebFetch,WebSearch,Edit(docs/scripture/**),Bash(git commit:*),Bash(git push:*),Bash(git checkout:*),Bash(git reset:*),Bash(git switch:*)"
+      - name: Show why the agent stopped (the action hides its output)
+        if: failure() && steps.agent.outcome == 'failure'
+        env: { EXECUTION_FILE: "${{ steps.agent.outputs.execution_file }}" }
+        run: |
+          # only the final result record: its text names the cause (auth, model, limit, refused request)
+          f="${EXECUTION_FILE:-$RUNNER_TEMP/claude-execution-output.json}"
+          python3 - "$f" <<'PY'
+          import json, sys
+          try:
+              msgs = json.load(open(sys.argv[1]))
+          except Exception as e:
+              print(f"::error::no execution file ({e.__class__.__name__})"); sys.exit(0)
+          r = next((m for m in reversed(msgs) if m.get("type") == "result"), {})
+          keep = {k: r.get(k) for k in ("subtype", "is_error", "num_turns", "result", "errors", "terminal_reason") if k in r}
+          msg = json.dumps(keep, ensure_ascii=False)[:2000]
+          print(msg)
+          print(f"::error title=Re-read agent stopped::{msg}")
+          PY
       - name: The agent kept to its page (else this page is dropped)
         env: { EXECUTION_FILE: "${{ steps.agent.outputs.execution_file }}" }
         run: |
