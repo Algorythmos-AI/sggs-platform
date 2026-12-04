@@ -235,3 +235,22 @@ jobs:
           else
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" --label documentation --body-file "$RUNNER_TEMP/issue.md"
           fi
+      # The step above covers a run that found work and could not open its pull request. This one covers a
+      # run that crashed before it knew (23 and 30 Nov 2026: a bad flag order failed "The pages to re-read",
+      # `state` never ran, and two weeks passed with only a red run in the Actions tab). The next good run
+      # closes the issue ("Nothing to do") or replaces its body with the list (the step above).
+      - name: The run crashed before it knew what to refresh — open or update the issue
+        if: failure() && steps.state.outcome != 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          body="$(printf '%s\n\n%s\n\nRun: %s\n' \
+            "The weekly docs-freshness run failed before it could list the stale pages, so no refresh pull request was opened this week." \
+            "Read the failed step in the run, fix it on \`integration\`, then run *docs-freshness* by hand (\`gh workflow run docs-freshness.yml --ref integration\`)." \
+            "$RUN_URL")"
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" --label documentation --body "$body"
+          fi

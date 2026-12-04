@@ -7,3 +7,10 @@
 # Test canary, not a credential: test_token_is_never_printed passed a fake VERCEL_TOKEN literal to
 # prove vercel_api.py never prints it. Replaced by a run-time-built canary in 80cb73c0.
 df69071daee907fc8d35064669cab3b01984312b:webapp/tests/test_docs_deploy_scripts.py:generic-api-key:67
+
+# Not a credential: an IndexNow dry-run test passes the placeholder key "abcd1234-efgh" (the real key is a
+# public repository variable). Flagged by gitleaks 8.30 when the Monday history scan was fixed (2026-12-04).
+3c7257ade2f1717fca25f28f8c56483772cff3b9:webapp/tests/test_hukamnama_morning.py:generic-api-key:176
+# Not a credential: a Swift type name (`NitnemProgressReading…`) in the pre-split iOS sources that the
+# generic-api-key rule's entropy check matches. Flagged by gitleaks 8.30 on 2026-12-04.
+cb50da0217ac7efdc1d99921691d33e7fdf1cb6c:ios/App/Shared/NitnemProgressReading.swift:generic-api-key:5
