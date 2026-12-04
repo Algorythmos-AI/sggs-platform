@@ -276,8 +276,10 @@ actor that re-reads the stale pages. Until it existed, the weekly refresh listed
 re-read them.
 
 1. **plan** runs `python3 tools/docs_check.py --freshness --json` on `integration` and
-   `tools/docs_reread.py select`: the pages whose cited code changed since their stamp, at most
-   **8** a run (the dispatch input can ask for fewer), leaving out scripture pages, generated pages
+   `tools/docs_reread.py select`: every stale page, those whose cited code changed since their
+   stamp first, then those that cite no code and whose stamp passed the 60-day limit (their prompt
+   asks for every claim to be checked against the repository as it is now), then stamps no longer
+   in the history; at most **8** a run (the dispatch input can ask for fewer), leaving out scripture pages, generated pages
    and any page an open pull request already edits. It does nothing while an earlier
    `bot/docs-reread` pull request is open.
 2. **reread** runs one job per page with
@@ -308,10 +310,13 @@ stamp and its summary says why.
 **The key.** Nothing runs until the repository secret `ANTHROPIC_API_KEY` exists (an Anthropic
 API key of the organization's account, ideally in a workspace with a spend limit):
 `gh secret set ANTHROPIC_API_KEY --repo Algorythmos-AI/sggs-platform` (a hidden prompt). Without
-it, or without `DOCS_BOT_TOKEN`, the run only writes a summary saying what it is waiting for and
-stays green.
+it, or without `DOCS_BOT_TOKEN`, the run re-reads nothing and opens (or updates) one issue,
+*docs: the re-read bot is waiting for a secret*, naming the missing secret; the first run with both
+closes it. After setting the key, run one page first and review that pull request:
+`gh workflow run docs-reread.yml --repo Algorythmos-AI/sggs-platform --ref integration -f max_pages=1`.
+Pausing on purpose (below) opens no issue.
 
-**Cost.** At most 8 pages a week, one agent each, `--max-turns 40` and a 25-minute timeout per
+**Cost.** At most 8 pages a week, one agent each (`--model claude-sonnet-5-5`), `--max-turns 40` and a 25-minute timeout per
 page, four at a time; no run while the previous pull request is open. Set a monthly spend limit on
 the key's workspace in the Anthropic console; that is the hard cap.
 

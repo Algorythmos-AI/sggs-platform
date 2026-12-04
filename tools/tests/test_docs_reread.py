@@ -26,20 +26,39 @@ def row(page, reason="code-changed", changed=("x.py",)):
 
 
 class Select(unittest.TestCase):
-    def test_only_code_changed_pages_within_the_limit(self):
-        fresh = {"commit": "f" * 40, "stale": [row(f"docs/p{i}.md") for i in range(10)]
-                 + [row("docs/old.md", "old-no-code", ()), row("docs/scripture/x.md"),
-                    row("docs/api/routes.md"), row("docs/busy.md")]}
+    def test_code_changed_pages_first_within_the_limit(self):
+        fresh = {"commit": "f" * 40, "stale": [row("docs/old.md", "old-no-code", ())]
+                 + [row(f"docs/p{i}.md") for i in range(10)]
+                 + [row("docs/scripture/x.md"), row("docs/api/routes.md"), row("docs/busy.md")]}
         s = rr.select(fresh, busy={"docs/busy.md"}, limit=50)        # the cap is MAX_PAGES whatever is asked
         self.assertEqual([p["page"] for p in s["pages"]], [f"docs/p{i}.md" for i in range(rr.MAX_PAGES)])
         why = {x["page"]: x["why"] for x in s["skipped"]}
-        self.assertEqual(why["docs/old.md"], "not code-changed")
+        self.assertIn("limit", why["docs/old.md"])                    # after every code-changed page
         self.assertEqual(why["docs/scripture/x.md"], "never edited by the bot")
         self.assertEqual(why["docs/api/routes.md"], "never edited by the bot")     # a generated page
         self.assertEqual(why["docs/busy.md"], "an open pull request edits it")
         self.assertIn("limit", why["docs/p9.md"])
         self.assertEqual(rr.select(fresh, limit=2)["pages"][1]["page"], "docs/p1.md")
         self.assertEqual(rr.select(fresh, limit=0)["pages"], [])
+
+    def test_age_stale_pages_are_re_read_after_code_changed_ones(self):
+        fresh = {"commit": "f" * 40, "stale": [row("docs/gone.md", "not-in-history", ()),
+                                                row("docs/old.md", "old-no-code", ()),
+                                                row("docs/p.md"), row("docs/odd.md", "something-new", ())]}
+        s = rr.select(fresh)
+        self.assertEqual([(p["page"], p["reason"]) for p in s["pages"]],
+                         [("docs/p.md", "code-changed"), ("docs/old.md", "old-no-code"),
+                          ("docs/gone.md", "not-in-history")])
+        self.assertEqual(s["skipped"], [{"page": "docs/odd.md", "why": "not re-read by the bot (something-new)"}])
+
+    def test_the_prompt_for_a_page_that_cites_no_code(self):
+        for reason, needle in (("old-no-code", "60-day limit"), ("not-in-history", "no longer in the history")):
+            p = rr.prompt("docs/p.md", {"page": "docs/p.md", "stamp": "abcdef0", "changed": [], "reason": reason},
+                          "0123456789abcdef", "2026-12-07")
+            self.assertIn(needle, p)
+            self.assertIn("check every claim against the repository as it is now", p)
+            self.assertNotIn("(none listed)", p)
+            self.assertIn("commit: 01234567", p)
 
     def test_the_prompt_carries_the_rules(self):
         p = rr.prompt("docs/p.md", {"page": "docs/p.md", "stamp": "abcdef0", "changed": ["webapp/serve.py"]},
