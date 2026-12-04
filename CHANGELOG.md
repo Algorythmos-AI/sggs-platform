@@ -3,6 +3,17 @@
 The format below (newest first) follows [Keep a Changelog](https://keepachangelog.com);
 entries prior to v1.1.0 are the project's original prose style and are preserved verbatim.
 
+## [1.7.8] — 2026-12-04
+
+The release behind iOS 1.7.8: the Gurbani Soul app is never left on an empty Hukamnama sheet, and a day whose source page uses a legacy font still publishes. No scripture, corpus or dataset change.
+
+### Fixed
+- **No empty Hukamnama sheet in the app before today's is out** (#481, #483): between Amritsar midnight and the day's publication, `/v1/hukamnama/today` now answers the iOS app (matched by its exact App Store User-Agent) with the latest published day, under its own date, plus `fallback_for`, `X-Hukamnama-Fallback: latest` and `Cache-Control: private, no-store`. Every `/today` answer carries `Vary: User-Agent`. Public clients get the same pending answer as before; a paused service never serves a fallback. Already live on the edge Worker since 2026-12-03; this release records it.
+- **Legacy-font source pages** (#482): the locator reads a stray legacy-font sihari on hs.sgpc.net, so a day like 29 November publishes instead of staying pending. 29 November is now published.
+
+### Changed
+- **Wiki** (#473, #474): sibling docs pins bumped.
+
 ## [1.7.7] — 2026-11-25
 
 The release that brings the daily Hukamnama from Sri Harmandir Sahib to every Gurbani Soul reader on the App Store: iOS 1.7.7 turns the feature on in App Store builds (G3 copy review signed by the owner 2026-11-25), and they register with this release's production Hukamnama service. No scripture, corpus or dataset change.
