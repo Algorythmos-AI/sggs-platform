@@ -4,7 +4,7 @@
 //
 // <snapshot-dir> holds the files the Hukamnama service writes (v1/hukamnama/<date>.json and
 // index.json). requests.json is [{ "path": "/v1/hukamnama/today", "now": "2026-11-11T02:00:00Z",
-// "method": "GET" }]. Each request goes through the real handler (src/core.js `handle`) with a
+// "method": "GET", "headers": {…} }] ("method" and "headers" optional). Each request goes through the real handler (src/core.js `handle`) with a
 // bucket that reads those files, so the generated spec describes what is served, not what
 // someone remembers. No network, no dependencies.
 import { readFile } from "node:fs/promises";
@@ -31,7 +31,7 @@ let input = "";
 for await (const chunk of process.stdin) input += chunk;
 const out = [];
 for (const r of JSON.parse(input)) {
-  const res = await handle(new Request("https://api.gurbanisoul.com" + r.path, { method: r.method ?? "GET" }),
+  const res = await handle(new Request("https://api.gurbanisoul.com" + r.path, { method: r.method ?? "GET", headers: r.headers ?? {} }),
     { BUCKET: bucket }, new Date(r.now));
   const text = await res.text();
   out.push({

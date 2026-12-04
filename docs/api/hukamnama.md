@@ -122,6 +122,10 @@ Every `200` carries a strong `ETag`. Send it back in `If-None-Match` and an unch
 | pending, status | `public, max-age=30` |
 | the list, the index | `public, max-age=60` |
 
+`/v1/hukamnama/today` also sends `Vary: User-Agent`: the Gurbani Soul app is answered
+differently before today's Hukamnama is published (with the latest published day, under its own
+date). Every other client gets exactly what this page describes.
+
 Once a minute is as often as anyone needs to ask.
 
 ## Errors

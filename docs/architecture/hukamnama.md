@@ -92,8 +92,11 @@ BaniDB is not used: its terms allow personal, non-commercial use only.
 
 `corpus.resolve` compares the page's verse words with the corpus under the locate key in
 `hukamnama/locate.py`: Unicode NFC, zero-width characters dropped, SGPC's legacy-font form of the
-subjoined ha read as the corpus writes it, dandas treated as separators, verse numbers dropped from
-verse bodies. There is **no fuzzy tier**. A day publishes automatically only when all four hold
+subjoined ha read as the corpus writes it, a stray legacy-font sihari (an ASCII `i` before a
+consonant cluster, left by SGPC's converter: `ਸੰiਙਆ` on 29 Nov 2026, #475/#476) read in logical
+order after the cluster, dandas treated as separators, verse numbers dropped from verse bodies. Any
+other Latin letter still makes the page a parse error, and the error names the letter and where it
+is. There is **no fuzzy tier**. A day publishes automatically only when all four hold
 (`engine.py`):
 
 1. hs.sgpc.net parses into a complete card dated today in Amritsar.
@@ -226,6 +229,14 @@ serves a future date, and answers 503 rather than another day's text. Device reg
 `/health` are passed to the service: to `ORIGIN_URL`, the service's own https origin, when it is set
 (required for a Custom Domain, which has nothing behind its hostname), otherwise to the same URL. The routes, caching and errors are on
 [the Hukamnama API](../api/hukamnama.md) page.
+
+One temporary exception, for the iOS app only (2026-12-03): iOS 1.7.7 ignores `pending.latest`, so
+before today's day was published a fresh install had nothing to read. For the app's own
+`/v1/hukamnama/today` requests (matched by its URLSession `User-Agent`) in that window, the Worker
+answers with the latest published day's record under **its own** date, plus `fallback_for`, never
+while paused and never relabelled as today; the app still proves the lines on the device. Every
+`/today` answer says `Vary: User-Agent`, and other clients see no change. It is removed once 1.7.7
+is gone ([the edge Worker README](../../services/hukamnama-edge/README.md)).
 
 ## Hosting and environments
 

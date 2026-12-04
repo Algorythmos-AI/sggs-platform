@@ -7,7 +7,7 @@ from hukamnama.corpus import open_ro, scripture_sha256
 from hukamnama.engine import Engine
 from hukamnama.sources import HS_URL, MUKHWAK_URL
 from hukamnama.store import Store
-from tests.helpers import DB, FakeFetcher, fixture, needs_db, utc
+from tests.helpers import DB, FakeFetcher, fixture, home_2026_11_29, needs_db, utc
 
 HS = fixture("hs-2026-11-09.html")
 HOME = fixture("sgpc-home-2026-11-09.html")
@@ -168,3 +168,64 @@ class EngineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+HS_29 = fixture("hs-2026-11-29.html")
+DAY_29 = date(2026, 11, 29)
+T29 = utc(2026, 11, 29, 0, 0)        # 05:30 IST
+
+
+@needs_db
+class LegacySihariMorningTests(unittest.TestCase):
+    """29 Nov 2026 (#475/#476): hs.sgpc.net's verses carried one stray legacy-font sihari (ਸੰiਙਆ for
+    ਸੰਙਿਆ, Ang 609). Every poll was a parse error and nothing was published all day. Replayed here
+    with SGPC's own text: the day publishes, and every hold and veto rule still holds it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.con = open_ro(DB)
+        cls.fp = scripture_sha256(cls.con)
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = Store(f"{self.tmp.name}/state.sqlite")
+        self.alerts = []
+        self.fetch = FakeFetcher({HS_URL: HS_29, MUKHWAK_URL: home_2026_11_29()})
+        self.engine = Engine(self.store, self.con, self.fp, self.fetch,
+                             alert_hook=lambda d, k, x, approve=None: self.alerts.append(k))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_minutes(self, minutes, start=T29):
+        return [self.engine.tick(start + timedelta(minutes=m)).action for m in range(minutes)]
+
+    def test_publishes_the_corpus_shabad_after_it_settles(self):
+        self.assertEqual(self.run_minutes(3), ["waiting", "waiting", "published"])
+        d = self.store.decision(DAY_29)
+        r = d["resolution"]
+        self.assertEqual((d["status"], d["decided_by"], r["ang"]), ("published", "auto", 609))
+        # ਸੋਰਠਿ ਮਹਲਾ ੫ ॥ (the corpus heading) through ॥੪॥੪॥: the served text is the corpus lines
+        self.assertEqual((r["first_line_id"], r["last_line_id"], r["line_count"]), (26553, 26563, 11))
+        self.assertEqual(r["range_sha256"], "fc44acef3e13bb57b19e94d75a6ce5da89c4d9db2a8c0ae9405c7f5aa81b21e4")
+        self.assertNotIn("hs_parse_failing", self.alerts)
+
+    def test_a_repaired_word_that_is_not_the_corpus_word_is_held(self):
+        self.fetch.pages[HS_URL] = HS_29.replace("ਸੰiਙਆ", "ਸੰiਘਆ")     # reads ਸੰਘਿਆ: not the Granth
+        acts = self.run_minutes(8)
+        self.assertIn("held", acts)
+        self.assertIn("held_no_match", self.alerts)
+        self.assertEqual(self.store.decision(DAY_29)["status"], "held")
+
+    def test_the_veto_still_holds_it(self):
+        self.fetch.pages[MUKHWAK_URL] = home_2026_11_29().replace("(ਅੰਗ: ੬੦੯)", "(ਅੰਗ: ੭੦੦)")
+        self.assertEqual(self.run_minutes(3)[-1], "held")
+        self.assertIn("held_veto", self.alerts)
+        self.assertIsNone(self.store.decision(DAY_29)["resolution"])
+
+    def test_other_latin_residue_still_never_publishes(self):
+        self.fetch.pages[HS_URL] = HS_29.replace("ਸੰiਙਆ", "ਸੰIਙਆ")
+        acts = self.run_minutes(10)
+        self.assertNotIn("published", acts)
+        self.assertIsNone(self.store.decision(DAY_29))
+        self.assertIn("hs_parse_failing", self.alerts)

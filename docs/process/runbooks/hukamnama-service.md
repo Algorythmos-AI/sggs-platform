@@ -250,7 +250,7 @@ Render URL (`RENDER_EXTERNAL_URL`), not the edge.
 | Issue: the poller is stale / unreachable | Render dashboard → service → Logs and Events. Restart the service; state is on the disk. |
 | Issue: nothing by 07:00 IST | Open hs.sgpc.net. If SGPC is late, nothing to do. If it is up, look at `/health` alerts. |
 | `held_no_match` / `held_veto` | Check the day by hand against the corpus, then `python -m hukamnama approve …` or `hold …` over `render ssh` (both are audited). A `held_no_match` alert names the nearest corpus run and the differing words when one run is that close (≤3 words). Confirm the difference is the source's, not ours (the corpus is PDF-proven; compare ShabadOS too), then approve that range, adding the heading line before it if the page printed one: `approve <date> --first-line <first> --last-line <last> --by <you> --reason "SGPC page variant: <word>"`. Example: 2026-11-10, Ang 678, SGPC wrote ਨਾਨਕੁ for the corpus's ਨਾਨਕ (lines 29433-29442). |
-| `hs_layout_changed` / `hs_parse_failing` | SGPC changed its page. Save the archive for that day, fix the parser in a PR, add the page as a fixture. |
+| `hs_layout_changed` / `hs_parse_failing` | SGPC changed its page. Save the archive for that day, fix the parser in a PR, add the page as a fixture. A "not Unicode Gurmukhi" error names the Latin letter(s) and their place; SGPC's own archive record for a day (`POST https://hs.sgpc.net/hssearchhukmanamaTestCalender.php` with `selected_date=YYYY-MM-DD`) shows the text when the service archive is out of reach. |
 | A published day is the wrong shabad | `python -m hukamnama correct <date> --first-line <first> --last-line <last> --by <you> --reason "…"`. The day keeps its first publication time and gains `corrected_at`; the public files, the feeds (as an updated entry) and the pages follow within one poll interval (up to ten minutes when idle). When the CDN purge is configured (`HUKAMNAMA_VERCEL_PURGE_TOKEN`, `HUKAMNAMA_VERCEL_PROJECT`, `HUKAMNAMA_VERCEL_TEAM` on the service), the same sync deletes the `hukamnama` cache tag from Vercel's CDN, so the pages, feeds, embed and sitemap re-render from the corrected answer; without it a past day's page can stay cached for up to a day. A failed purge raises `cdn_purge_failed` and never stops publishing. The API host needs no purge: Cloudflare does not cache the Worker's answers. It sends no push: run `resend` as well if the phones should be told. Only a published day can be corrected; use `approve` for a held one. |
 | Something is badly wrong and nothing should be shown | `python -m hukamnama pause --by <you> --reason "…"`. Within one poll interval every day reads as pending, the public files are removed and nothing is sent; `/health` and `/v1/status` say `paused`. The poller keeps deciding days, so `python -m hukamnama resume --by <you> --reason "…"` restores everything. Both are audited. |
 | Service refuses to start: published days no longer prove | A dataset bump changed the corpus. At start the service proves every published day in the new corpus (same line ids, same `range_sha256`) and, when all prove, re-pins them and carries on (audited as `repin`). It refuses only when a day does not prove, and names it. Fix each named day with `correct` (or `hold`), then `python -m hukamnama repin` to confirm, and restart. The deploy workflows run the same proof before deploying, so this should be caught there first. Never delete the state file to get past it. |
@@ -281,6 +281,24 @@ audited), `push_auth_failed` (403: the key was revoked or the IDs are wrong; the
 20 minutes and resumes by itself, the queued devices are not lost), `push_payload_too_large`
 (also a 20-minute pause), `device_flood` (the new-device cap was
 hit). To push a corrected day again: `python -m hukamnama resend <date> --by <you> --reason "…"`.
+
+## The iOS 1.7.7 stopgap on the edge (2026-12-03)
+
+iOS 1.7.7 showed "Not yet published" with nothing to read from 00:00 IST until the day was
+published (Australian mornings, UK evenings), because it ignores `pending.latest`. The edge Worker
+now answers the app's own `/today` requests in that window with the latest published day, under
+its own date (`services/hukamnama-edge/README.md`). It needs nothing on the service.
+
+- Deploy it like any Worker change (by hand, `npx wrangler deploy` or the dashboard editor);
+  keep a copy of the live bundle first, so a rollback is one paste.
+- To confirm the app's `User-Agent`, set the plain variable `LOG_TODAY_UA=1`, relaunch the app,
+  read the Worker's live logs, then remove the variable.
+- Deployed 2026-12-03 (Worker version `ad1e59d5`; the pre-stopgap version is `54627d41`, the
+  `wrangler rollback` target). Confirmed the same day with an App Store 1.7.7 install: it sent
+  `Gurbani%20Soul/1 CFNetwork/3896.200.61 Darwin/27.2.0` and took the fallback. That agent is pinned
+  in `test/core.test.mjs`. A developer-built app talks to staging, which is not behind the Worker,
+  so only a store or TestFlight-appstore install can confirm this.
+- Remove the stopgap (and `APP_UA`) once iOS 1.7.7 is no longer in use.
 
 ## Not yet
 

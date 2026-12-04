@@ -18,6 +18,7 @@
 //     when its own `amritsar_date` equals the date asked for; anything else is an error, never a
 //     different day's Hukamnama.
 //   * A day without a file is `pending`. Held days have no file, so they read as pending too.
+//     One exception, for the iOS app only: see appFallback (a dated earlier day, never relabelled).
 //   * Reads are open to any origin (CORS) and carry a strong ETag. Device registration and
 //     /health are passed to the service, with no CORS headers added here: to ORIGIN_URL when it
 //     is set (the service's own https origin; needed when this Worker owns its hostname as a
@@ -165,8 +166,66 @@ async function day(request, env, today, arg) {
     want = arg;
   }
   const rec = await readDay(env.BUCKET, want);
-  if (rec !== null) return json(request, 200, rec, want === today ? CACHE.today : CACHE.past);
-  return json(request, 200, pending(want, await readIndex(env.BUCKET)), CACHE.pending);
+  let res;
+  if (rec !== null) {
+    res = await json(request, 200, rec, want === today ? CACHE.today : CACHE.past);
+  } else {
+    const idx = await readIndex(env.BUCKET);
+    res = (arg === "today" && await appFallback(request, env, today, idx))
+      || await json(request, 200, pending(want, idx), CACHE.pending);
+  }
+  if (arg === "today") {
+    // /today's body depends on the client (appFallback): no shared cache may mix them up.
+    res.headers.set("Vary", "User-Agent");
+    logToday(request, env, res);
+  }
+  return res;
+}
+
+// --- Temporary stopgap for Gurbani Soul iOS 1.7.7 (added 2026-12-03; remove once 1.7.7 is gone) ---
+//
+// Before today's Hukamnama is published (00:00 IST until the service publishes, ~05:50 IST) the
+// public answer is `pending`. iOS 1.7.7 does not read `pending.latest`, so a fresh install had
+// nothing to read for ~6 hours a day. For THE APP ONLY, /today then answers with the latest
+// published day's own record, unchanged and under its own `amritsar_date` (never relabelled as
+// today), plus `fallback_for: <today>`. 1.7.7 stores it under that date and shows it dated; the
+// app still proves its lines against its own corpus before showing one. Every other client
+// keeps the documented contract byte for byte. Nothing is served while the service is paused.
+
+/** URLSession's default User-Agent for the Gurbani Soul app ("<name>/<build> CFNetwork/… Darwin/…").
+ * Confirmed in production 2026-12-03: the App Store 1.7.7 build sends
+ * "Gurbani%20Soul/1 CFNetwork/3896.200.61 Darwin/27.2.0" (pinned in test/core.test.mjs). */
+export const APP_UA = /^(Gurbani%20Soul|SGGS)\/\d+ CFNetwork\/\S+ Darwin\/\S+/;
+
+export function isApp(request) {
+  return APP_UA.test(request.headers.get("User-Agent") || "");
+}
+
+async function appFallback(request, env, today, idx) {
+  if (!isApp(request) || idx.paused === true) return null;
+  const latest = idx.latest;
+  if (typeof latest !== "string" || parseDay(latest) === null || latest >= today) return null;
+  let rec;
+  try {
+    rec = await readDay(env.BUCKET, latest);
+  } catch {
+    return null;      // a bad file is never shown; the client gets the ordinary pending answer
+  }
+  if (rec === null) return null;
+  const res = await json(request, 200, { ...rec, fallback_for: today }, "private, no-store");
+  res.headers.set("X-Hukamnama-Fallback", "latest");
+  return res;
+}
+
+/** With LOG_TODAY_UA=1: one log line per /today read (client name and the branch taken; no IP). */
+function logToday(request, env, res) {
+  if (env.LOG_TODAY_UA !== "1") return;
+  console.log(JSON.stringify({
+    route: "today",
+    ua: (request.headers.get("User-Agent") || "").slice(0, 120),
+    fallback: res.headers.get("X-Hukamnama-Fallback") || "none",
+    status: res.status,
+  }));
 }
 
 async function list(request, env, today, query) {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { amritsarDate, handle, parseDay } from "../src/core.js";
+import { APP_UA, amritsarDate, handle, parseDay } from "../src/core.js";
 
 const SHA = "6197".padEnd(64, "a");
 const FP = "0eff".padEnd(64, "b");
@@ -358,4 +358,130 @@ test("unknown query strings change nothing", async () => {
 test("the response is the file's record, byte for byte in its Gurmukhi", async () => {
   const { body } = await get("/v1/hukamnama/2026-11-11", { BUCKET: bucket(["2026-11-11"]) });
   assert.deepEqual(body, record("2026-11-11"));
+});
+
+// --- iOS 1.7.7 stopgap: /today answers the app with the latest published day before publication ---
+
+const APP = { headers: { "User-Agent": "Gurbani%20Soul/1 CFNetwork/3860.100.1 Darwin/25.1.0" } };
+const APP_EXE = { headers: { "User-Agent": "SGGS/1 CFNetwork/3860.100.1 Darwin/25.1.0" } };
+// Captured from production on 2026-12-03: the App Store build of Gurbani Soul 1.7.7 (1) on iOS 27.2,
+// logged by the Worker's temporary LOG_TODAY_UA line, which took the fallback branch.
+const APP_STORE_1_7_7 = { headers: { "User-Agent": "Gurbani%20Soul/1 CFNetwork/3896.200.61 Darwin/27.2.0" } };
+
+test("the real App Store 1.7.7 agent gets the fallback", async () => {
+  assert.ok(APP_UA.test(APP_STORE_1_7_7.headers["User-Agent"]));
+  const { res, body } = await get("/v1/hukamnama/today", { BUCKET: bucket(["2026-11-09", "2026-11-10"]) }, BEFORE, APP_STORE_1_7_7);
+  assert.equal(res.status, 200);
+  assert.equal(body.amritsar_date, "2026-11-10");
+  assert.equal(body.fallback_for, "2026-11-11");
+  assert.equal(res.headers.get("X-Hukamnama-Fallback"), "latest");
+});
+
+test("the app pattern matches the app's URLSession agents and nothing broader", () => {
+  for (const ua of [APP.headers["User-Agent"], APP_EXE.headers["User-Agent"], "Gurbani%20Soul/12 CFNetwork/1.0 Darwin/24.0.0"]) {
+    assert.ok(APP_UA.test(ua), ua);
+  }
+  for (const ua of ["", "curl/8.7.1", "Mozilla/5.0 (iPhone)", "Python-urllib/3.14", "MyApp/1 CFNetwork/3860 Darwin/25",
+    "Gurbani%20Soul/1.7.7", "x Gurbani%20Soul/1 CFNetwork/1 Darwin/1", "SGGS/abc CFNetwork/1 Darwin/1"]) {
+    assert.ok(!APP_UA.test(ua), ua);
+  }
+});
+
+test("before publication the app gets the latest published day, under its own date", async () => {
+  for (const init of [APP, APP_EXE]) {
+    const { res, body } = await get("/v1/hukamnama/today", { BUCKET: bucket(["2026-11-09", "2026-11-10"]) }, BEFORE, init);
+    assert.equal(res.status, 200);
+    assert.equal(body.amritsar_date, "2026-11-10");          // its own date: never relabelled as today
+    assert.equal(body.status, "published");
+    assert.equal(body.fallback_for, "2026-11-11");
+    assert.deepEqual({ ...body, fallback_for: undefined }, { ...record("2026-11-10"), fallback_for: undefined });
+    assert.equal(res.headers.get("X-Hukamnama-Fallback"), "latest");
+    assert.equal(res.headers.get("Cache-Control"), "private, no-store");
+    assert.equal(res.headers.get("Vary"), "User-Agent");
+  }
+});
+
+test("every other client keeps the exact pending answer before publication", async () => {
+  for (const ua of [undefined, "curl/8.7.1", "Mozilla/5.0", "Python-urllib/3.14", "MyApp/1 CFNetwork/3860 Darwin/25"]) {
+    const init = ua ? { headers: { "User-Agent": ua } } : {};
+    const { res, body } = await get("/v1/hukamnama/today", { BUCKET: bucket(["2026-11-09", "2026-11-10"]) }, BEFORE, init);
+    assert.deepEqual(body, {
+      amritsar_date: "2026-11-11", status: "pending", scripture_sha256: FP,
+      expected_by: "2026-11-11T00:00:00+00:00", latest: "2026-11-10",
+    }, String(ua));
+    assert.equal(res.headers.get("X-Hukamnama-Fallback"), null);
+    assert.equal(res.headers.get("Cache-Control"), "public, max-age=30");
+    assert.equal(res.headers.get("Vary"), "User-Agent");
+  }
+});
+
+test("once today is published the app gets today's record, with no fallback marker", async () => {
+  const { res, body } = await get("/v1/hukamnama/today", { BUCKET: bucket(["2026-11-10", "2026-11-11"]) }, AFTER, APP);
+  assert.equal(body.amritsar_date, "2026-11-11");
+  assert.equal(body.fallback_for, undefined);
+  assert.equal(res.headers.get("X-Hukamnama-Fallback"), null);
+  assert.equal(res.headers.get("Cache-Control"), "public, max-age=60");
+  assert.equal(res.headers.get("Vary"), "User-Agent");
+});
+
+test("the app still gets pending when there is nothing safe to fall back to", async () => {
+  const idx = (o) => ({ "v1/hukamnama/index.json": JSON.stringify({ scripture_sha256: FP, days: [], ...o }) });
+  const cases = {
+    "empty bucket": bucket([]),
+    "latest null": bucket([], idx({ latest: null })),
+    "paused": bucket(["2026-11-10"], idx({ latest: "2026-11-10", paused: true })),
+    "latest file missing": bucket([], idx({ latest: "2026-11-10" })),
+    "latest file names another day": bucket([], { ...idx({ latest: "2026-11-10" }), "v1/hukamnama/2026-11-10.json": JSON.stringify(record("2026-11-09")) }),
+    "latest file not JSON": bucket([], { ...idx({ latest: "2026-11-10" }), "v1/hukamnama/2026-11-10.json": "{" }),
+    "latest malformed": bucket([], idx({ latest: "2026-11-1" })),
+    "latest is today": bucket([], idx({ latest: "2026-11-11" })),
+    "latest in the future": bucket(["2026-11-12"], idx({ latest: "2026-11-12" })),
+  };
+  for (const [name, b] of Object.entries(cases)) {
+    const { res, body } = await get("/v1/hukamnama/today", { BUCKET: b }, BEFORE, APP);
+    assert.equal(res.status, 200, name);
+    assert.equal(body.status, "pending", name);
+    assert.equal(body.amritsar_date, "2026-11-11", name);
+    assert.equal(res.headers.get("X-Hukamnama-Fallback"), null, name);
+  }
+});
+
+test("dated reads, the list, the index and status are the same for the app", async () => {
+  const b = () => ({ BUCKET: bucket(["2026-11-09", "2026-11-10"]) });
+  for (const path of ["/v1/hukamnama/2026-11-11", "/v1/hukamnama/2026-11-08", "/v1/hukamnama?limit=1", "/v1/hukamnama/index", "/v1/status"]) {
+    const app = await get(path, b(), BEFORE, APP);
+    const pub = await get(path, b(), BEFORE);
+    assert.deepEqual(app.body, pub.body, path);
+    assert.equal(app.res.headers.get("X-Hukamnama-Fallback"), null, path);
+    assert.equal(app.res.headers.get("Vary"), null, path);
+  }
+});
+
+test("LOG_TODAY_UA logs the client name and branch for /today only, never an address", async () => {
+  const lines = [];
+  const orig = console.log;
+  console.log = (s) => lines.push(s);
+  try {
+    const env = { BUCKET: bucket(["2026-11-10"]), LOG_TODAY_UA: "1" };
+    await get("/v1/hukamnama/today", env, BEFORE, { headers: { ...APP.headers, "CF-Connecting-IP": "203.0.113.9" } });
+    await get("/v1/hukamnama/today", env, BEFORE, { headers: { "User-Agent": "curl/8.7.1" } });
+    await get("/v1/hukamnama/2026-11-10", env, BEFORE, APP);
+    await get("/v1/hukamnama/today", { BUCKET: bucket(["2026-11-10"]) }, BEFORE, APP);     // switch off: silent
+  } finally {
+    console.log = orig;
+  }
+  assert.equal(lines.length, 2);
+  assert.deepEqual(JSON.parse(lines[0]), { route: "today", ua: APP.headers["User-Agent"], fallback: "latest", status: 200 });
+  assert.deepEqual(JSON.parse(lines[1]), { route: "today", ua: "curl/8.7.1", fallback: "none", status: 200 });
+  assert.ok(!lines.join("").includes("203.0.113.9"));
+});
+
+test("a matching If-None-Match on the app's fallback is a 304 that keeps its headers", async () => {
+  const env = { BUCKET: bucket(["2026-11-10"]) };
+  const first = await get("/v1/hukamnama/today", env, BEFORE, APP);
+  const again = await handle(new Request("https://api.gurbanisoul.com/v1/hukamnama/today",
+    { headers: { ...APP.headers, "If-None-Match": first.res.headers.get("ETag") } }), env, BEFORE);
+  assert.equal(again.status, 304);
+  assert.equal(again.headers.get("X-Hukamnama-Fallback"), "latest");
+  assert.equal(again.headers.get("Vary"), "User-Agent");
 });
