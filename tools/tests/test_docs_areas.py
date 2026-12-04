@@ -124,3 +124,39 @@ class Repository(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EveryCallParses(unittest.TestCase):
+    """The weekly docs-freshness run called `docs_check.py --areas --prune OUT`; argparse read OUT as a
+    stray argument and the job exited 2 on 2026-11-23 and 2026-11-30, so no refresh pull request was
+    opened for two weeks. Every call in the workflows and the Makefile must parse."""
+
+    def calls(self):
+        import re
+        import shlex
+        files = sorted((ROOT / ".github" / "workflows").glob("*.yml")) + [ROOT / "Makefile"]
+        for f in files:
+            for line in f.read_text(encoding="utf-8").splitlines():
+                # a command, not a mention: `Bash(python3 …)` in an allow-list or "\`python3 …\`" in text is skipped
+                m = re.search(r"(?:^|\s)python3 tools/docs_check\.py(?=\s|$)([^|;&>\n`\\]*)", line)
+                if m:
+                    args = shlex.split(re.sub(r"\$\{?\w+\}?|\$\(\w+\)", "x", m.group(1)), comments=True)
+                    yield f.name, args
+
+    def test_every_call_in_the_workflows_and_the_makefile_parses(self):
+        seen = list(self.calls())
+        self.assertTrue(any(f == "docs-freshness.yml" for f, _ in seen), "no docs_check call found in docs-freshness.yml")
+        for f, args in seen:
+            with self.subTest(file=f, args=args):
+                try:
+                    dc.build_parser().parse_args(args)
+                except SystemExit as e:
+                    self.fail(f"{f}: docs_check.py {' '.join(args)} does not parse (exit {e.code})")
+
+    def test_the_broken_order_is_still_refused(self):
+        # documents the trap: a flag after --areas makes OUT a stray argument
+        with self.assertRaises(SystemExit):
+            dc.build_parser().parse_args(["--areas", "--prune", "out.md"])
+        a = dc.build_parser().parse_args(["--prune", "--areas", "out.md"])
+        self.assertTrue(a.prune)
+        self.assertEqual(str(a.areas), "out.md")
