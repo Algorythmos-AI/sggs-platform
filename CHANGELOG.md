@@ -13,6 +13,7 @@ The release behind iOS 1.7.8: the Gurbani Soul app is never left on an empty Huk
 
 ### Changed
 - **Wiki** (#473, #474): sibling docs pins bumped.
+- **Dependencies**: the wiki's DOMPurify moves to 3.5.1 (GHSA-hrxw-jjj6-2g2j), and the picomatch audit exception is gone, since the advisory no longer matches.
 
 ## [1.7.7] — 2026-11-25
 
