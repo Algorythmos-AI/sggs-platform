@@ -71,9 +71,9 @@ The job runs `scripts/ci/npm_audit_gate.py`, which fails closed (an audit it can
 failure) and lets through only an advisory listed in `scripts/ci/npm-audit-exceptions.json`: one
 GHSA id in one package, for named projects, with the reason it is not exploitable here and an
 expiry at most 45 days out. Only an advisory with **no patched release** may be listed; on expiry
-the job fails again until it is upgraded away or re-checked. The first entry (2026-11-18) is the
-picomatch ReDoS GHSA-fc5q-39xc-vjpf, which affects every published release and reaches both trees
-only through the build toolchain.
+the job fails again until it is upgraded away or re-checked. An entry whose advisory no longer
+matches is reported so it can be deleted: the first one (picomatch GHSA-fc5q-39xc-vjpf, added
+2026-11-18) was removed on 2026-12-04, leaving the list empty.
 
 ## Deploy pipeline
 `deploy-production` (push to `main`) waits for every `main` required check except `docs` (the wiki
