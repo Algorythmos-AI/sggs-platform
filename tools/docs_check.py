@@ -7,7 +7,7 @@
     python3 tools/docs_check.py --freshness --json [OUT]   # the same rows as JSON (docs-reread reads it)
     python3 tools/docs_check.py --health OUT.json   # the numbers on docs/reference/docs-health.md
     python3 tools/docs_check.py --areas [OUT]       # which code areas are on a wiki page (report only)
-    python3 tools/docs_check.py --areas --prune [OUT]   # first drop covered entries from the backlog
+    python3 tools/docs_check.py --prune --areas [OUT]   # first drop covered entries from the backlog
 
 Every published page (docs/**/*.md except docs/reports/archive and docs/design) must:
   1. carry frontmatter: `title` (8–120 chars, equal to the body's first H1 read as text) and
@@ -1092,7 +1092,7 @@ def check_areas(cfg: dict | None = None) -> list[Problem]:
     P += [Problem(where, 1, f"`{a}` in {AREAS_FILE} is not a code area any more: remove it", level="warning", kind="area")
           for a in r["stale_entries"]]
     P += [Problem(where, 1, f"backlog area `{a}` is covered now ({', '.join(r['covered'][a][:2])}): remove it from the backlog "
-                            "(the weekly docs-freshness pull request does: docs_check.py --areas --prune)",
+                            "(the weekly docs-freshness pull request does: docs_check.py --prune --areas)",
                   level="notice", kind="area") for a in r["backlog_covered"]]
     P += [Problem(where, 1, f"`{a}` in {AREAS_FILE}: give a reason of {MIN_AREA_REASON} characters or more", kind="area")
           for a in r["short_reasons"]]
@@ -1104,7 +1104,7 @@ def check_areas(cfg: dict | None = None) -> list[Problem]:
 
 def prune_backlog(cfg: dict | None = None) -> list[str]:
     """Remove from tools/docs_areas.json every backlog entry a page covers now, and return them. The
-    weekly docs-freshness run calls it (`--areas --prune`), so a covered entry is dropped by its pull
+    weekly docs-freshness run calls it (`--prune --areas`), so a covered entry is dropped by its pull
     request instead of piling up as a notice nobody acts on."""
     p = ROOT / AREAS_FILE
     cfg = areas_config() if cfg is None else cfg
@@ -1126,7 +1126,7 @@ def areas_markdown(r: dict | None = None) -> str:
             out += [f"## {title}", "", "| Area | Files |", "|---|---|"]
             out += [f"| `{a}` | {len(r['areas'][a])} |" for a in r[key]] + [""]
     if r.get("backlog_covered"):
-        out += ["## Backlog entries covered now (the weekly refresh removes them: `--areas --prune`)", ""]
+        out += ["## Backlog entries covered now (the weekly refresh removes them: `--prune --areas`)", ""]
         out += [f"- `{a}`: {', '.join(r['covered'][a][:2])}" for a in r["backlog_covered"]] + [""]
     return "\n".join(out)
 
@@ -1400,7 +1400,7 @@ def run(db_path: Path | None = None) -> list[Problem]:
     return problems
 
 
-def main(argv=None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--db", type=Path, default=ROOT / "db" / "sggs.sqlite", help="pinned database (verifies cited scripture)")
     ap.add_argument("--freshness", type=Path, metavar="OUT", nargs="?", const=Path("-"),
@@ -1410,7 +1410,14 @@ def main(argv=None) -> int:
     ap.add_argument("--health", type=Path, metavar="OUT", help="write the docs-health numbers as JSON to OUT and exit 0")
     ap.add_argument("--areas", type=Path, metavar="OUT", nargs="?", const=Path("-"),
                     help="report (never fail) which code areas are on a wiki page (tools/docs_areas.json); OUT or stdout")
-    a = ap.parse_args(argv)
+    return ap
+
+
+def main(argv=None) -> int:
+    # `--areas` and `--freshness` take an optional OUT, so a flag goes BEFORE them: argparse reads
+    # `--areas --prune OUT` as `--areas` (stdout) plus a stray OUT and exits 2. The weekly docs-freshness
+    # run failed that way on 2026-11-23 and 2026-11-30; tools/tests/test_docs_areas.py parses every call.
+    a = build_parser().parse_args(argv)
     if a.areas is not None:
         if a.prune:
             for gone in prune_backlog():
