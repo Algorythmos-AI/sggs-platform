@@ -63,8 +63,8 @@
     "englishPrevails": "This translation is provided for convenience; the English version prevails. <link1>Read it in English</link1>."
   },
   "home": {
-    "title": "Gurbani Soul — Sri Guru Granth Sahib Ji, verbatim & offline",
-    "description": "Gurbani Soul is a quiet, exact companion to Sri Guru Granth Sahib Ji for iPhone and iPad — the complete Granth, verbatim and cited by Ang, fully offline, never AI-generated.",
+    "title": "Gurbani Soul — Sri Guru Granth Sahib Ji & today's Hukamnama",
+    "description": "Sri Guru Granth Sahib Ji verbatim and cited by Ang, today's Hukamnama from Sri Harmandir Sahib (Golden Temple), and a free Hukamnama API. Never AI-generated.",
     "hero": {
       "imageAlt": "Sri Harmandir Sahib at sunset — artistic rendering",
       "eyebrow": "For iPhone and iPad",
@@ -96,7 +96,8 @@
       "developers": "For developers · Hukamnama API",
       "latest": "Latest Hukamnama · Sri Harmandir Sahib",
       "blurb": "Every morning from Sri Harmandir Sahib, Amritsar. Verbatim, cited by Ang.",
-      "read": "Read the Hukamnama"
+      "read": "Read the Hukamnama",
+      "photoAlt": "Sri Harmandir Sahib at night"
     },
     "read": {
       "chapter": "Read",
@@ -682,8 +683,8 @@
     "h1Dated": "Hukamnama, {date}",
     "date": "{d} {month} {y}",
     "dateFirst": "{d} {month} {y}",
-    "description": "The Hukamnama from Sri Harmandir Sahib (Golden Temple), Amritsar, for {date}: Sri Guru Granth Sahib Ji, Ang {ang}. Verbatim Gurmukhi with transliteration.",
-    "descriptionNone": "The daily Hukamnama from Sri Harmandir Sahib (Golden Temple), Amritsar: verbatim Gurmukhi from Sri Guru Granth Sahib Ji, cited by Ang.",
+    "description": "The Hukamnama from Sri Harmandir Sahib (Golden Temple, Darbar Sahib), Amritsar, for {date}: Sri Guru Granth Sahib Ji, Ang {ang}. Verbatim Gurmukhi with transliteration.",
+    "descriptionNone": "The daily Hukamnama from Sri Harmandir Sahib (Golden Temple, Darbar Sahib), Amritsar: verbatim Gurmukhi from Sri Guru Granth Sahib Ji, cited by Ang.",
     "statusBefore": "The Hukamnama for {date} appears here after about 05:30 in the morning, Amritsar time. The most recent one is below.",
     "statusNotToday": "No Hukamnama has appeared here for {date}. The most recent one is below.",
     "statusNone": "No Hukamnama is available here yet for {date}.",
@@ -767,7 +768,8 @@
     "t2": "Credit the Hukamnama as shown above, with the link.",
     "t3": "Do not alter the Gurmukhi, and do not present it as official or as coming from SGPC.",
     "t4": "The API is provided as it is, without warranty. Use that harms the service may be limited or blocked.",
-    "contact": "Questions, or building something for a Gurdwara? Write to <link1>{email}</link1>."
+    "contact": "Questions, or building something for a Gurdwara? Write to <link1>{email}</link1>.",
+    "openapi": "The whole API is described in <link1>OpenAPI 3.1</link1>, for code generators and API tools such as Postman."
   },
   "learnArticle": {
     "updated": "· updated {date}",

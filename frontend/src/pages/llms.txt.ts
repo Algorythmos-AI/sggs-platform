@@ -40,6 +40,7 @@ export const GET: APIRoute = () => {
       `- [Today's Hukamnama](${SITE_URL}/en/hukamnama): also in Punjabi (/pa/hukamnama) and French (/fr/hukamnama); a past day is at /en/hukamnama/YYYY-MM-DD`,
       `- [For developers](${SITE_URL}/en/developers): the free API, how to check the text against its hash, display rules and terms`,
       `- API: ${HUKAMNAMA_API}/v1/hukamnama/today (JSON, no key)`,
+      `- OpenAPI 3.1 description: ${SITE_URL}/openapi/hukamnama.json`,
       `- Feeds: ${SITE_URL}/feeds/hukamnama.xml and ${SITE_URL}/feeds/hukamnama.json`,
       "- A Hukamnama belongs to its date in Amritsar (UTC+05:30). Call it today's only on that date.",
     );

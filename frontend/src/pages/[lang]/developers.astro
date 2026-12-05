@@ -88,6 +88,14 @@ const fields: { names: string[]; key: MessageKey }[] = [
 ];
 
 const curl = `curl ${V1}/hukamnama/today`;
+const python = `import json, urllib.request
+
+day = json.load(urllib.request.urlopen("${V1}/hukamnama/today"))
+if day["status"] == "published":
+    print(day["citation"])
+    for line in day["lines"]:
+        print(line["gurmukhi"])`;
+const OPENAPI_PATH = "/openapi/hukamnama.json";
 const verifyJs = `const res = await fetch("${V1}/hukamnama/today");
 const day = await res.json();
 
@@ -144,6 +152,8 @@ const apiLd = {
       <h2>{t("developers.start")}</h2>
       <p>{t("developers.startBody")}</p>
       <pre class="dev-code" tabindex="0" translate="no"><code>{curl}</code></pre>
+      <pre class="dev-code" tabindex="0" translate="no" aria-label="Python"><code>{python}</code></pre>
+      <p><CodeText k="developers.openapi" href={OPENAPI_PATH} /></p>
       <p><CodeText k="developers.startPending" values={{ utc: "UTC+05:30", pending: '"status": "pending"' }} /></p>
     </section>
 

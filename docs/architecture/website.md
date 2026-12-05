@@ -1,7 +1,7 @@
 ---
 title: "The website"
 description: "How gurbanisoul.com is built: a static Astro site with no framework runtime, two layouts, plain TypeScript page scripts, and the API on the same origin through generated rewrites."
-covers: "frontend/src/layouts/*.astro, frontend/src/hukamnama.ts, frontend/src/components/MarketingNav.astro, frontend/src/components/MarketingFooter.astro, frontend/src/pages/[lang]/privacy.astro, frontend/src/pages/[lang]/developers.astro, frontend/src/pages/[lang]/hukamnama/**, frontend/src/pages/ang/**, frontend/src/pages/og/**, webapp/hukamnama_page.py, webapp/hukamnama_feed.py, webapp/hukamnama_sitemap.py, webapp/hukamnama_embed.py"
+covers: "frontend/src/layouts/*.astro, frontend/src/hukamnama.ts, frontend/src/components/MarketingNav.astro, frontend/src/components/MarketingFooter.astro, frontend/src/pages/[lang]/privacy.astro, frontend/src/pages/[lang]/developers.astro, frontend/src/pages/[lang]/hukamnama/**, frontend/src/pages/ang/**, frontend/src/pages/og/**, frontend/src/pages/openapi/**, webapp/hukamnama_page.py, webapp/hukamnama_feed.py, webapp/hukamnama_sitemap.py, webapp/hukamnama_embed.py, webapp/hukamnama_card.py"
 sidebar:
   order: 7
 verified:
@@ -233,6 +233,21 @@ language every morning, so they have their own, `/sitemap-hukamnama.xml`, built 
   permalink. This is the shell's one inline script (the site's CSP allows inline scripts).
 - Every string these use is optional in the renderer, so an older shell still renders its day pages.
 
+### The home page's Hukamnama card
+
+The home page's hero carries a small card: a Darbar Sahib photo and a link to `/{lang}/hukamnama`.
+That static form is what crawlers and readers without JavaScript see. `frontend/src/scripts/hero-hukam.ts`
+then asks `/hukamnama-card.json?lang=en` — same origin, because the page's CSP lets it fetch nothing
+else — and `webapp/hukamnama_card.py` answers from the same `all` function, by the page's rules:
+
+- `status` is `today` once today's Hukamnama is published, `latest` before then (the most recent
+  day, under its own date and labelled "Latest", never "today"), or `none`.
+- The opening line is the range's first non-heading line, read from the server's corpus after the
+  whole range hashed to the published `range_sha256`; it is set with `textContent` and never shortened.
+- A day that cannot be proven answers 503 with no text, and the card keeps its static form.
+- Cached as briefly as the page (today never past Amritsar midnight, `latest` 20 s) and tagged
+  `hukamnama`, so the post-publish purge clears it too. `noindex`.
+
 ### The Hukamnama embed
 
 `/embed/hukamnama?lang=en&theme=auto` is a small page for another site to show in an `<iframe>`
@@ -270,6 +285,9 @@ of its own.
   themes are constants in `frontend/src/hukamnama.ts`, and the `DevelopersPage` gate compares them
   with `services/hukamnama-edge/src/core.js` and `webapp/hukamnama_embed.py`. The API's
   `terms_url` (`public.py`) points at `#terms` on this page; the gate holds the two together.
+- **The OpenAPI description is the contract file.** `frontend/src/pages/openapi/hukamnama.json.ts`
+  serves `contract/hukamnama.openapi.json` byte for byte at `/openapi/hukamnama.json`; the page
+  and `llms.txt` link it, so it can never drift from the contract the API is tested against.
 - **The example record is a real day's, without the text.** Its ids and `range_sha256` are the
   record for 2026-11-11, and the gate re-computes that hash from the corpus. Every text field in
   it is `"…"`: no line of Gurbani is typed into the page or shown in a code font.

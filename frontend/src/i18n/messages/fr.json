@@ -63,8 +63,8 @@
     "englishPrevails": "Cette traduction est fournie à titre indicatif ; la version anglaise fait foi. <link1>La lire en anglais</link1>."
   },
   "home": {
-    "title": "Gurbani Soul — Sri Guru Granth Sahib Ji, exact et hors ligne",
-    "description": "Gurbani Soul est un compagnon calme et exact de Sri Guru Granth Sahib Ji pour iPhone et iPad — le Granth complet, à la lettre et cité par Ang, entièrement hors ligne, jamais généré par IA.",
+    "title": "Gurbani Soul — Sri Guru Granth Sahib Ji · Hukamnama du jour",
+    "description": "Sri Guru Granth Sahib Ji à la lettre et cité par Ang, le Hukamnama du jour de Sri Harmandir Sahib (Temple d’Or) et une API Hukamnama gratuite. Rien n’est généré par IA.",
     "hero": {
       "imageAlt": "Sri Harmandir Sahib au coucher du soleil — interprétation artistique",
       "eyebrow": "Pour iPhone et iPad",
@@ -96,7 +96,8 @@
       "developers": "Pour les développeurs · API Hukamnama",
       "latest": "Dernier Hukamnama · Sri Harmandir Sahib",
       "blurb": "Chaque matin, depuis Sri Harmandir Sahib, Amritsar. À la lettre, cité par Ang.",
-      "read": "Lire le Hukamnama"
+      "read": "Lire le Hukamnama",
+      "photoAlt": "Sri Harmandir Sahib la nuit"
     },
     "read": {
       "chapter": "Lire",
@@ -682,8 +683,8 @@
     "h1Dated": "Hukamnama du {date}",
     "date": "{d} {month} {y}",
     "dateFirst": "1er {month} {y}",
-    "description": "Le Hukamnama de Sri Harmandir Sahib (Temple d’Or), Amritsar, du {date} : Sri Guru Granth Sahib Ji, Ang {ang}. Gurmukhi mot pour mot, avec translittération.",
-    "descriptionNone": "Le Hukamnama quotidien de Sri Harmandir Sahib (Temple d’Or), Amritsar : le Gurmukhi mot pour mot de Sri Guru Granth Sahib Ji, cité par Ang.",
+    "description": "Le Hukamnama de Sri Harmandir Sahib (Temple d’Or, Darbar Sahib), Amritsar, du {date} : Sri Guru Granth Sahib Ji, Ang {ang}. Gurmukhi mot pour mot, avec translittération.",
+    "descriptionNone": "Le Hukamnama quotidien de Sri Harmandir Sahib (Temple d’Or, Darbar Sahib), Amritsar : le Gurmukhi mot pour mot de Sri Guru Granth Sahib Ji, cité par Ang.",
     "statusBefore": "Le Hukamnama du {date} paraît ici après 5 h 30 environ, heure d’Amritsar. Le plus récent est ci-dessous.",
     "statusNotToday": "Aucun Hukamnama n’a paru ici pour le {date}. Le plus récent est ci-dessous.",
     "statusNone": "Aucun Hukamnama n’est encore disponible ici pour le {date}.",
@@ -767,7 +768,8 @@
     "t2": "Mentionnez la source du Hukamnama comme indiqué plus haut, avec le lien.",
     "t3": "Ne modifiez pas le gurmukhi, et ne le présentez pas comme officiel ni comme provenant du SGPC.",
     "t4": "L’API est fournie en l’état, sans garantie. Un usage qui nuit au service peut être limité ou bloqué.",
-    "contact": "Une question, ou un projet pour un gurdwara ? Écrivez à <link1>{email}</link1>."
+    "contact": "Une question, ou un projet pour un gurdwara ? Écrivez à <link1>{email}</link1>.",
+    "openapi": "L’API entière est décrite en <link1>OpenAPI 3.1</link1>, pour les générateurs de code et les outils comme Postman."
   },
   "learnArticle": {
     "updated": "· mis à jour le {date}",

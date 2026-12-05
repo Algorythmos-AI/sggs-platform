@@ -113,6 +113,7 @@ const organization = {
   name: "Algorythmos Pty Ltd",
   url: SITE_URL,
   logo: `${SITE_URL}/icons/icon-512.png`,
+  ...(APP_STORE_LIVE ? { sameAs: [APP_STORE_URL] } : {}),
   contactPoint: {
     "@type": "ContactPoint",
     contactType: "customer support",

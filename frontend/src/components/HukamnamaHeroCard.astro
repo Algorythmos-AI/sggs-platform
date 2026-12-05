@@ -24,7 +24,7 @@ const L = (href: string) => localizeHref(href, lang);
   aria-labelledby="hkh-title">
   <a class="hkh-photo" href={L("/hukamnama")} tabindex="-1" aria-hidden="true" data-hk-link>
     <Picture src={nightPhoto} formats={["avif", "webp"]} widths={[96, 192]} sizes="96px" quality={60}
-      loading="lazy" decoding="async" alt="" />
+      loading="lazy" decoding="async" alt={t("home.hukamnama.photoAlt")} />
   </a>
   <div class="hkh-body">
     <p class="hkh-title" id="hkh-title"><a href={L("/hukamnama")} data-hk-link data-ev="hero_hukam_click">{t("home.hukamnama.link")}</a></p>
