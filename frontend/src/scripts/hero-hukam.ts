@@ -36,7 +36,8 @@ export async function initHeroHukam(): Promise<void> {
   try {
     const res = await fetch(`/hukamnama-card.json?lang=${encodeURIComponent(lang)}`,
       { signal: ctl.signal, credentials: "omit", headers: { Accept: "application/json" } });
-    if (!res.ok) return;
+    // An unread body keeps the request open (the page never goes network-idle): drop it.
+    if (!res.ok) { ctl.abort(); return; }
     const c: unknown = await res.json();
     if (!valid(c) || !card.isConnected) return;
     const meta = card.querySelector<HTMLElement>("[data-hk-meta]");
