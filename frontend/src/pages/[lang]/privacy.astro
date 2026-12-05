@@ -88,6 +88,7 @@ const toc = [
       <ul>
         <li>{t("privacy.theSiteIsStatic")}</li>
         <li>{richMap(rich("privacy.theGurbaniSoulPages", {}), { strong1: (x: string) => <strong>{x}</strong> })}</li>
+        <li>{t("privacy.namedClicks")}</li>
         <li>{t("privacy.theKnowledgeBasePages")}</li>
         {newsletterOn && <li>{richMap(rich("privacy.ifYouAskTo", {}), { strong1: (x: string) => <strong>{x}</strong> })}</li>}
         <li>{t("privacy.yourBrowserKeepsYour")}</li>

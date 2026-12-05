@@ -516,7 +516,8 @@
     "yourDataYourControl2": "Vos données, votre contrôle",
     "changes2": "Modifications",
     "contact2": "Contact",
-    "theGurbaniSoulApp": "L’app Gurbani Soul ne collecte rien sur vous : pas de compte, aucune mesure d’audience. Seule la notification facultative du Hukamnama envoie un jeton d’appareil. Exactement ce qui reste sur votre appareil, et ce que fait ce site web."
+    "theGurbaniSoulApp": "L’app Gurbani Soul ne collecte rien sur vous : pas de compte, aucune mesure d’audience. Seule la notification facultative du Hukamnama envoie un jeton d’appareil. Exactement ce qui reste sur votre appareil, et ce que fait ce site web.",
+    "namedClicks": "Sur ces mêmes pages, il compte aussi quelques clics nommés, sous forme de totaux anonymes : ouvrir le Hukamnama du jour ou l’API depuis l’accueil, choisir de contribuer, et revenir d’une contribution effectuée. Rien de ce que vous saisissez, ni rien sur vous, n’est envoyé avec eux."
   },
   "contributeTiers": {
     "once": "{amount}",

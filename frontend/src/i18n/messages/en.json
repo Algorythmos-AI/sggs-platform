@@ -516,7 +516,8 @@
     "yourDataYourControl2": "Your data, your control",
     "changes2": "Changes",
     "contact2": "Contact",
-    "theGurbaniSoulApp": "The Gurbani Soul app collects nothing about you: no accounts, no analytics. Only the optional Hukamnama notification sends a device token. Exactly what stays on your device, and what this website does."
+    "theGurbaniSoulApp": "The Gurbani Soul app collects nothing about you: no accounts, no analytics. Only the optional Hukamnama notification sends a device token. Exactly what stays on your device, and what this website does.",
+    "namedClicks": "On the same pages it also counts a few named clicks, as anonymous totals: opening today's Hukamnama or the API from the home page, choosing to contribute, and coming back from a completed contribution. Nothing you type, and nothing about you, is sent with them."
   },
   "contributeTiers": {
     "once": "{amount}",

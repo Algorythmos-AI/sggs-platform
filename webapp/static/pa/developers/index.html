@@ -85,6 +85,27 @@ if (day.status === &quot;published&quot;) {
   (function () {
     try {
       if (/(^|\.)gurbanisoul\.com$/.test(location.hostname)) {
+        // Named clicks (custom events): a queue until the insights script loads, then sent by it.
+        // Only elements marked data-ev="…" are counted; the only data is the element's fixed
+        // data-ev-source / data-ev-kind word. Nothing typed, no URL, nothing about the reader.
+        window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+        if (!window.__sggsEv) {
+          window.__sggsEv = true;
+          var send = function (name, data) { try { window.va("event", data ? { name: name, data: data } : { name: name }); } catch (e) {} };
+          document.addEventListener("click", function (e) {
+            var el = e.target && e.target.closest ? e.target.closest("[data-ev]") : null;
+            if (!el) return;
+            var d = el.dataset, data = null;
+            if (d.evSource) data = { source: d.evSource };
+            if (d.evKind) data = { kind: d.evKind };
+            send(d.ev, data);
+          }, true);
+          var thanks = function () {
+            if (/\/contribute\/?$/.test(location.pathname) && location.hash === "#thank-you") send("contribute_thanks");
+          };
+          thanks();
+          document.addEventListener("astro:page-load", function (e) { if (window.__sggsEvLoaded) thanks(); window.__sggsEvLoaded = true; });
+        }
         var s = document.createElement("script");
         s.defer = true;
         s.src = "/_vercel/insights/script.js";  // guarded by gurbanisoul.com above

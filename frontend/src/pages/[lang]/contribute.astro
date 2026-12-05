@@ -61,18 +61,18 @@ const mailto = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Gurbani So
           <p class="test-note" role="note">{richMap(rich("contribute.testModeTheseLinks", {}), { strong1: (x: string) => <strong>{x}</strong> })}</p>
         )}
         {LINKS.custom
-          ? <p class="custom-row custom-top"><a class="custom" href={LINKS.custom} rel="noopener"><span>{t("contribute.chooseYourOwnAmount")} <span class="custom-min">{t("contributeTiers.customMin", { amount: fmtAud(lang, 0.5) })}</span></span><span class="arr" aria-hidden="true">→</span></a></p>
+          ? <p class="custom-row custom-top"><a class="custom" href={LINKS.custom} rel="noopener" data-ev="contribute_tier_click" data-ev-kind="custom"><span>{t("contribute.chooseYourOwnAmount")} <span class="custom-min">{t("contributeTiers.customMin", { amount: fmtAud(lang, 0.5) })}</span></span><span class="arr" aria-hidden="true">→</span></a></p>
           : <p class="pending">{t("contribute.chooseYourOwnAmount2")}</p>}
         <h3>{t("contribute.monthly")}</h3>
         <ul class="tiers tiers-3">
           {LINKS.monthly.map((tier: Tier) => <li>{tier.url
-            ? <a class="tier" href={tier.url} rel="noopener"><span class="tier-amt">{tierAmount(tier)}</span><span class="tier-note">{tierNote(tier)}</span><span class="tier-go" aria-hidden="true">{t("contribute.contribute4")} <span class="arr">→</span></span></a>
+            ? <a class="tier" href={tier.url} rel="noopener" data-ev="contribute_tier_click" data-ev-kind="monthly"><span class="tier-amt">{tierAmount(tier)}</span><span class="tier-note">{tierNote(tier)}</span><span class="tier-go" aria-hidden="true">{t("contribute.contribute4")} <span class="arr">→</span></span></a>
             : <span class="tier" aria-disabled="true"><span class="tier-amt">{tierAmount(tier)}</span><span class="tier-note">{t("contribute.linkNotConnectedYet2")}</span></span>}</li>)}
         </ul>
         <h3>{t("contribute.once")}</h3>
         <ul class="tiers tiers-4">
           {LINKS.once.map((tier: Tier) => <li>{tier.url
-            ? <a class="tier" href={tier.url} rel="noopener"><span class="tier-amt">{tierAmount(tier)}</span><span class="tier-note">{tierNote(tier)}</span><span class="tier-go" aria-hidden="true">{t("contribute.contribute3")} <span class="arr">→</span></span></a>
+            ? <a class="tier" href={tier.url} rel="noopener" data-ev="contribute_tier_click" data-ev-kind="once"><span class="tier-amt">{tierAmount(tier)}</span><span class="tier-note">{tierNote(tier)}</span><span class="tier-go" aria-hidden="true">{t("contribute.contribute3")} <span class="arr">→</span></span></a>
             : <span class="tier" aria-disabled="true"><span class="tier-amt">{tierAmount(tier)}</span><span class="tier-note">{t("contribute.linkNotConnectedYet")}</span></span>}</li>)}
         </ul>
         <p class="detail">{t("contribute.paymentsAreHandledOn")}</p>
