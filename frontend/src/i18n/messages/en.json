@@ -710,7 +710,8 @@
     "shareWhatsApp": "Share on WhatsApp",
     "shareCopy": "Copy the shabad",
     "shareCopied": "Copied",
-    "shareHeading": "Hukamnama · Sri Harmandir Sahib, Amritsar · {date}"
+    "shareHeading": "Hukamnama · Sri Harmandir Sahib, Amritsar · {date}",
+    "contribute": "Free, ad-free and private — kept that way by the sangat."
   },
   "developers": {
     "metaTitle": "Hukamnama API for developers · Gurbani Soul",
@@ -769,7 +770,8 @@
     "t3": "Do not alter the Gurmukhi, and do not present it as official or as coming from SGPC.",
     "t4": "The API is provided as it is, without warranty. Use that harms the service may be limited or blocked.",
     "contact": "Questions, or building something for a Gurdwara? Write to <link1>{email}</link1>.",
-    "openapi": "The whole API is described in <link1>OpenAPI 3.1</link1>, for code generators and API tools such as Postman."
+    "openapi": "The whole API is described in <link1>OpenAPI 3.1</link1>, for code generators and API tools such as Postman.",
+    "contribute": "The API is free for everyone, kept free by the sangat."
   },
   "learnArticle": {
     "updated": "· updated {date}",

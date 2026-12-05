@@ -19,6 +19,7 @@ import { SITE_URL, SUPPORT_EMAIL } from "../../site";
 import { HUKAMNAMA_API, HUKAMNAMA_EARLIEST, HUKAMNAMA_EMBED_THEMES, HUKAMNAMA_LIST, HUKAMNAMA_LIVE, TERMS_ANCHOR } from "../../hukamnama";
 import { ENABLED_LOCALES, localeStaticPaths, type Locale } from "../../i18n/locales";
 import { localizeHref } from "../../i18n/paths";
+import { CONTRIBUTE_MODE } from "../../contribute";
 import { useT, type MessageKey } from "../../i18n/t";
 
 export const getStaticPaths = localeStaticPaths;
@@ -234,6 +235,9 @@ const apiLd = {
         {terms.map((k) => <li><CodeText k={k} /></li>)}
       </ul>
       <p><CodeText k="developers.contact" values={{ email: SUPPORT_EMAIL }} href={`mailto:${SUPPORT_EMAIL}`} /></p>
+      {CONTRIBUTE_MODE !== "off" && (
+        <p>{t("developers.contribute")} <a href={localizeHref("/contribute", lang)} data-ev="contribute_click" data-ev-source="developers">{t("contributeBand.cta")}<span aria-hidden="true">&nbsp;→</span></a></p>
+      )}
     </section>
   </LegalPage>
 

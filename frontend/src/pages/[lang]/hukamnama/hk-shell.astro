@@ -19,6 +19,7 @@ import { localizeHref } from "../../../i18n/paths";
 import { learnHref } from "../../../i18n/content";
 import { useT } from "../../../i18n/t";
 import { ogImagePath } from "../../../routes";
+import { CONTRIBUTE_MODE } from "../../../contribute";
 
 export const getStaticPaths = localeStaticPaths;
 const lang = Astro.params.lang as Locale;
@@ -112,6 +113,9 @@ const stringsJson = JSON.stringify(strings).replace(/</g, "\\u003c");
       </section>
       __HK_ENDIF__
       <footer class="hk-foot">
+        {CONTRIBUTE_MODE !== "off" && (
+          <p class="hk-give">{t("hukamnama.contribute")} <a href={localizeHref("/contribute", lang)} data-ev="contribute_click" data-ev-source="hukamnama">{t("contributeBand.cta")}<span aria-hidden="true">&nbsp;→</span></a></p>
+        )}
         <p>{t("hukamnama.credit")}</p>
         <p><a href={learnHref(lang, "how-the-daily-hukamnama-is-verified")}>{t("hukamnama.verifyNote")}</a></p>
       </footer>
@@ -193,5 +197,7 @@ const stringsJson = JSON.stringify(strings).replace(/</g, "\\u003c");
     .hk .hk-foot { margin: 44px 0 56px; padding: 22px 0 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-soft); }
     .hk .hk-foot p { margin: 0 0 10px; }
     .hk .hk-foot a { color: var(--accent-text); }
+    .hk .hk-foot .hk-give { color: var(--ink); font-size: 15px; margin-bottom: 16px; }
+    .hk .hk-foot .hk-give a { font-weight: 600; }
   </style>
 </Marketing>
