@@ -8,7 +8,7 @@
 // opening verse — read on the server from this site's corpus after the whole range hashed to the
 // published range_sha256 (webapp/hukamnama_card.py). The verse is set with textContent, whole,
 // never shortened; on any failure the static card stays as it is.
-import { Picture } from "astro:assets";
+import { Image } from "astro:assets";
 import nightPhoto from "../assets/landing/unsplash-salilkoli-harmandir-sahib-night.jpg";
 import { localizeHref } from "../i18n/paths";
 import { useT } from "../i18n/t";
@@ -23,8 +23,10 @@ const L = (href: string) => localizeHref(href, lang);
 <aside class="hkh" data-hk-card data-lang={lang} data-latest={t("home.hukamnama.latest")}
   aria-labelledby="hkh-title">
   <a class="hkh-photo" href={L("/hukamnama")} tabindex="-1" aria-hidden="true" data-hk-link>
-    <Picture src={nightPhoto} formats={["avif", "webp"]} widths={[96, 192]} sizes="96px" quality={60}
-      loading="lazy" decoding="async" alt={t("home.hukamnama.photoAlt")} />
+    {/* One 128px WebP (2x the 64px tile): a <picture> with srcsets cost ~900 bytes of the home
+        page's 60 KB HTML budget for a thumbnail. */}
+    <Image src={nightPhoto} width={128} format="webp" quality={60} loading="lazy" decoding="async"
+      alt={t("home.hukamnama.photoAlt")} />
   </a>
   <div class="hkh-body">
     <p class="hkh-title" id="hkh-title"><a href={L("/hukamnama")} data-hk-link data-ev="hero_hukam_click">{t("home.hukamnama.link")}</a></p>
@@ -42,13 +44,15 @@ const L = (href: string) => localizeHref(href, lang);
   document.addEventListener("astro:page-load", initHeroHukam);
 </script>
 
-<style>
+<style is:global>
+  /* Global, every rule under .hkh: scoped styles would stamp a data-astro-cid attribute on each
+     element, ~300 bytes of the home page's 60 KB HTML budget. */
   .hkh { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: start;
     margin: 26px 0 0; padding: 14px 16px; max-width: 560px; border-radius: 18px;
     border: 1px solid rgba(244, 211, 138, .38); background: rgba(15, 10, 5, .52);
     -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #f3ead9; }
   .hkh-photo { display: block; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; }
-  .hkh-photo :global(img) { width: 64px; height: 64px; object-fit: cover; display: block; }
+  .hkh-photo img { width: 64px; height: 64px; object-fit: cover; display: block; }
   .hkh-body { min-width: 0; }
   .hkh-title { margin: 0; font-weight: 650; font-size: 15px; line-height: 1.35; }
   .hkh-title a { color: #f4d38a; text-decoration: none; }
@@ -66,6 +70,6 @@ const L = (href: string) => localizeHref(href, lang);
   .hkh-links .hkh-dev { font-weight: 500; color: #efe5d2; }
   @media (max-width: 419px) {
     .hkh { grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 12px 14px; }
-    .hkh-photo, .hkh-photo :global(img) { width: 48px; height: 48px; }
+    .hkh-photo, .hkh-photo img { width: 48px; height: 48px; }
   }
 </style>
