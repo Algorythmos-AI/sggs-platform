@@ -93,7 +93,10 @@
     },
     "hukamnama": {
       "link": "Today's Hukamnama · Sri Harmandir Sahib",
-      "developers": "For developers · Hukamnama API"
+      "developers": "For developers · Hukamnama API",
+      "latest": "Latest Hukamnama · Sri Harmandir Sahib",
+      "blurb": "Every morning from Sri Harmandir Sahib, Amritsar. Verbatim, cited by Ang.",
+      "read": "Read the Hukamnama"
     },
     "read": {
       "chapter": "Read",
@@ -243,6 +246,19 @@
       "comingSoon": "Coming soon to the App Store",
       "features": "See every feature",
       "fine": "Free · iPhone and iPad · no account"
+    },
+    "api": {
+      "eyebrow": "For developers, gurdwaras and Sikh organisations",
+      "title": "A free Hukamnama API",
+      "body": "Each day's Hukamnama from Sri Harmandir Sahib as JSON, every line verbatim and cited by Ang. Use it in your app, website or gurdwara screen, or embed it without code.",
+      "chipsLabel": "The API",
+      "chipNoKey": "No key",
+      "chipNoAccount": "No account",
+      "chipCors": "Open CORS",
+      "chipOpenapi": "OpenAPI 3.1",
+      "codeLabel": "Example request",
+      "docs": "Read the API docs",
+      "embed": "Embed it on your website"
     }
   },
   "features": {

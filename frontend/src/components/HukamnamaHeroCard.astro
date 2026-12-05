@@ -1,0 +1,71 @@
+---
+// HukamnamaHeroCard.astro — "Today's Hukamnama" in the home page's hero.
+//
+// Static first: the card is a link to /{lang}/hukamnama with a one-line description, so a crawler,
+// a reader without JavaScript, or a failed request all still see "Today's Hukamnama · Sri Harmandir
+// Sahib" above the fold. scripts/hero-hukam.ts then asks this site's /hukamnama-card.json (same
+// origin: the page's CSP allows nothing else) and, on a proven day, shows its date, its Ang and its
+// opening verse — read on the server from this site's corpus after the whole range hashed to the
+// published range_sha256 (webapp/hukamnama_card.py). The verse is set with textContent, whole,
+// never shortened; on any failure the static card stays as it is.
+import { Picture } from "astro:assets";
+import nightPhoto from "../assets/landing/unsplash-salilkoli-harmandir-sahib-night.jpg";
+import { localizeHref } from "../i18n/paths";
+import { useT } from "../i18n/t";
+import { DEVELOPERS_PATH } from "../hukamnama";
+import type { Locale } from "../i18n/locales";
+
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const { t } = useT(lang);
+const L = (href: string) => localizeHref(href, lang);
+---
+<aside class="hkh" data-hk-card data-lang={lang} data-latest={t("home.hukamnama.latest")}
+  aria-labelledby="hkh-title">
+  <a class="hkh-photo" href={L("/hukamnama")} tabindex="-1" aria-hidden="true" data-hk-link>
+    <Picture src={nightPhoto} formats={["avif", "webp"]} widths={[96, 192]} sizes="96px" quality={60}
+      loading="lazy" decoding="async" alt="" />
+  </a>
+  <div class="hkh-body">
+    <p class="hkh-title" id="hkh-title"><a href={L("/hukamnama")} data-hk-link data-ev="hero_hukam_click">{t("home.hukamnama.link")}</a></p>
+    <p class="hkh-meta" data-hk-meta>{t("home.hukamnama.blurb")}</p>
+    <p class="hkh-line gm" lang="pa" data-hk-line hidden></p>
+    <p class="hkh-links">
+      <a class="hkh-read" href={L("/hukamnama")} data-hk-link data-ev="hero_hukam_click">{t("home.hukamnama.read")}<span class="hkh-arrow" aria-hidden="true">→</span></a>
+      <a class="hkh-dev" href={L(DEVELOPERS_PATH)} data-ev="api_band_click">{t("home.hukamnama.developers")}</a>
+    </p>
+  </div>
+</aside>
+
+<script>
+  import { initHeroHukam } from "../scripts/hero-hukam";
+  document.addEventListener("astro:page-load", initHeroHukam);
+</script>
+
+<style>
+  .hkh { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: start;
+    margin: 26px 0 0; padding: 14px 16px; max-width: 560px; border-radius: 18px;
+    border: 1px solid rgba(244, 211, 138, .38); background: rgba(15, 10, 5, .52);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #f3ead9; }
+  .hkh-photo { display: block; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; }
+  .hkh-photo :global(img) { width: 64px; height: 64px; object-fit: cover; display: block; }
+  .hkh-body { min-width: 0; }
+  .hkh-title { margin: 0; font-weight: 650; font-size: 15px; line-height: 1.35; }
+  .hkh-title a { color: #f4d38a; text-decoration: none; }
+  .hkh-title a:hover, .hkh-title a:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+  /* The slot keeps its height whether it holds the description or the date line, so filling the
+     card never moves the page. */
+  .hkh-meta { margin: 4px 0 0; font-size: 13.5px; line-height: 1.4; color: #e6dac4; min-height: 1.4em; }
+  /* Gurmukhi is always ink-coloured (the hero is a dark scope, so --ink is the light ink). */
+  .hkh-line { margin: 8px 0 0; font-size: 19px; line-height: 1.7; color: var(--ink); overflow-wrap: anywhere; }
+  .hkh-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; font-size: 14px; }
+  .hkh-links a { color: #fff; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .45);
+    text-underline-offset: 5px; display: inline-flex; align-items: center; min-height: 32px; }
+  .hkh-links a:hover { text-decoration-color: #fff; }
+  .hkh-arrow { margin-left: .4em; }
+  .hkh-links .hkh-dev { font-weight: 500; color: #efe5d2; }
+  @media (max-width: 419px) {
+    .hkh { grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 12px 14px; }
+    .hkh-photo, .hkh-photo :global(img) { width: 48px; height: 48px; }
+  }
+</style>
