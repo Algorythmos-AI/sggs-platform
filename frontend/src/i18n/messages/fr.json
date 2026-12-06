@@ -63,8 +63,8 @@
     "englishPrevails": "Cette traduction est fournie à titre indicatif ; la version anglaise fait foi. <link1>La lire en anglais</link1>."
   },
   "home": {
-    "title": "Gurbani Soul — Sri Guru Granth Sahib Ji, exact et hors ligne",
-    "description": "Gurbani Soul est un compagnon calme et exact de Sri Guru Granth Sahib Ji pour iPhone et iPad — le Granth complet, à la lettre et cité par Ang, entièrement hors ligne, jamais généré par IA.",
+    "title": "Gurbani Soul — Sri Guru Granth Sahib Ji · Hukamnama du jour",
+    "description": "Sri Guru Granth Sahib Ji à la lettre et cité par Ang, le Hukamnama du jour de Sri Harmandir Sahib (Temple d’Or) et une API Hukamnama gratuite. Rien n’est généré par IA.",
     "hero": {
       "imageAlt": "Sri Harmandir Sahib au coucher du soleil — interprétation artistique",
       "eyebrow": "Pour iPhone et iPad",
@@ -93,7 +93,11 @@
     },
     "hukamnama": {
       "link": "Hukamnama du jour · Sri Harmandir Sahib",
-      "developers": "Pour les développeurs · API Hukamnama"
+      "developers": "Pour les développeurs · API Hukamnama",
+      "latest": "Dernier Hukamnama · Sri Harmandir Sahib",
+      "blurb": "Chaque matin, depuis Sri Harmandir Sahib, Amritsar. À la lettre, cité par Ang.",
+      "read": "Lire le Hukamnama",
+      "photoAlt": "Sri Harmandir Sahib la nuit"
     },
     "read": {
       "chapter": "Lire",
@@ -243,6 +247,19 @@
       "comingSoon": "Bientôt dans l’App Store",
       "features": "Voir toutes les fonctionnalités",
       "fine": "Gratuit · iPhone et iPad · sans compte"
+    },
+    "api": {
+      "eyebrow": "Pour les développeurs, les gurdwaras et les organisations sikhes",
+      "title": "Une API Hukamnama gratuite",
+      "body": "Le Hukamnama de chaque jour à Sri Harmandir Sahib, en JSON : chaque ligne à la lettre, citée par Ang. Pour votre application, votre site ou l’écran de votre gurdwara, ou à intégrer sans code.",
+      "chipsLabel": "L’API",
+      "chipNoKey": "Sans clé",
+      "chipNoAccount": "Sans compte",
+      "chipCors": "CORS ouvert",
+      "chipOpenapi": "OpenAPI 3.1",
+      "codeLabel": "Exemple de requête",
+      "docs": "Lire la documentation de l’API",
+      "embed": "L’intégrer à votre site"
     }
   },
   "features": {
@@ -466,7 +483,7 @@
     "integrityChecksReadThe": "Les <strong1>contrôles d’intégrité</strong1> lisent la taille et la date de modification de la base de données embarquée qui contient le texte du Granth, pour savoir si son empreinte doit être revérifiée. C’est pourquoi le manifeste de confidentialité de l’app déclare les motifs d’API « file timestamp » et « user defaults ». Rien n’est affiché ni transmis.",
     "diagnosticsIfTheApp": "<strong1>Diagnostics</strong1> : si l’app plante ou se fige, iOS peut lui remettre un rapport de diagnostic. L’app écrit ce rapport dans son propre dossier local ; il n’est jamais téléversé. Vous pouvez voir combien il y en a, les partager via la feuille de partage du système vers la destination de votre choix, ou les supprimer dans More → About & credits → Integrity — rien ne quitte l’appareil à moins que vous ne l’envoyiez. Par ailleurs, Apple peut nous transmettre des rapports de plantage via App Store Connect <em1>uniquement</em1> si vous avez activé « Partager avec les développeurs d’apps » dans Réglages iOS → Confidentialité et sécurité → Analyse et améliorations. Ces rapports relèvent de la politique de confidentialité d’Apple et ne contiennent aucune information de compte ni d’identité.",
     "becauseTheAppCollects": "L’étiquette de confidentialité de l’app dans l’App Store ne mentionne qu’un élément, <strong1>Device ID</strong1> : le jeton de notification, collecté seulement si vous activez la notification du Hukamnama, utilisé uniquement pour l’envoyer, non lié à vous et jamais utilisé pour le suivi.",
-    "theGurbaniSoulPages": "Les pages Gurbani Soul (l’accueil, Fonctionnalités, Les veilles, Comprendre, Assistance, Contribuer et cette politique) comptent les pages vues avec <strong1>Vercel Web Analytics</strong1>, et seulement lorsqu’elles sont servies depuis gurbanisoul.com. Cet outil n’utilise aucun cookie et ne vous suit pas sur d’autres sites. Il enregistre la page, le site d’origine, ainsi que votre pays, votre navigateur, votre système d’exploitation et votre type d’appareil, sous forme de totaux anonymes ; les visiteurs sont comptés à l’aide d’une empreinte éphémère effacée au bout d’un jour. Nous n’en tirons aucun profil et ne le partageons pas.",
+    "theGurbaniSoulPages": "Les pages Gurbani Soul (l’accueil, Fonctionnalités, Les veilles, Comprendre, Hukamnama, Développeurs, Assistance, Contribuer et cette politique) comptent les pages vues avec <strong1>Vercel Web Analytics</strong1>, et seulement lorsqu’elles sont servies depuis gurbanisoul.com. Cet outil n’utilise aucun cookie et ne vous suit pas sur d’autres sites. Il enregistre la page, le site d’origine, ainsi que votre pays, votre navigateur, votre système d’exploitation et votre type d’appareil, sous forme de totaux anonymes ; les visiteurs sont comptés à l’aide d’une empreinte éphémère effacée au bout d’un jour. Nous n’en tirons aucun profil et ne le partageons pas.",
     "ifYouAskTo": "Si vous demandez à être prévenu de l’arrivée de l’app sur l’App Store, l’adresse e-mail que vous saisissez est envoyée à <strong1>Buttondown</strong1>, qui envoie ce seul e-mail (en anglais). Rien d’autre n’est envoyé avec elle, et vous pouvez vous désabonner depuis l’e-mail lui-même.",
     "locationIsUsedOn": "La <strong1>localisation</strong1> n’est utilisée sur ce site que si vous passez l’Horloge des raags en mode solaire, pour calculer le lever et le coucher du soleil chez vous. Activer ce mode ne demande rien : votre navigateur ne demande votre autorisation que lorsque vous appuyez sur « Use my location », ou vous pouvez saisir vous-même des coordonnées. La position est arrondie à deux décimales (environ 1 km) et conservée dans le stockage local de votre navigateur ; elle n’est jamais envoyée, ni à nous ni à personne, et « Forget location » la supprime. Sans position, l’horloge reste sur les heures fixes.",
     "ifYouChooseTo": "Si vous choisissez de contribuer sur <link1>gurbanisoul.com/contribute</link1>, vous quittez ce site pour une page de paiement gérée par <strong1>Stripe</strong1>, qui traite le paiement selon sa propre <link2>politique de confidentialité</link2> (en anglais). Nos pages ne chargent aucun code Stripe avant votre clic. Nous ne voyons ni ne stockons jamais les données de votre carte. Stripe nous transmet votre adresse e-mail, votre nom, le montant et la date, que nous utilisons uniquement pour les reçus, les remboursements et nos registres commerciaux (conservés aussi longtemps que l’exige le droit fiscal australien), et que nous ne partageons jamais ni n’utilisons à des fins de marketing.",
@@ -499,7 +516,8 @@
     "yourDataYourControl2": "Vos données, votre contrôle",
     "changes2": "Modifications",
     "contact2": "Contact",
-    "theGurbaniSoulApp": "L’app Gurbani Soul ne collecte rien sur vous : pas de compte, aucune mesure d’audience. Seule la notification facultative du Hukamnama envoie un jeton d’appareil. Exactement ce qui reste sur votre appareil, et ce que fait ce site web."
+    "theGurbaniSoulApp": "L’app Gurbani Soul ne collecte rien sur vous : pas de compte, aucune mesure d’audience. Seule la notification facultative du Hukamnama envoie un jeton d’appareil. Exactement ce qui reste sur votre appareil, et ce que fait ce site web.",
+    "namedClicks": "Sur ces mêmes pages, il compte aussi quelques clics nommés, sous forme de totaux anonymes : ouvrir le Hukamnama du jour ou l’API depuis l’accueil, choisir de contribuer, et revenir d’une contribution effectuée. Rien de ce que vous saisissez, ni rien sur vous, n’est envoyé avec eux."
   },
   "contributeTiers": {
     "once": "{amount}",
@@ -666,8 +684,8 @@
     "h1Dated": "Hukamnama du {date}",
     "date": "{d} {month} {y}",
     "dateFirst": "1er {month} {y}",
-    "description": "Le Hukamnama de Sri Harmandir Sahib (Temple d’Or), Amritsar, du {date} : Sri Guru Granth Sahib Ji, Ang {ang}. Gurmukhi mot pour mot, avec translittération.",
-    "descriptionNone": "Le Hukamnama quotidien de Sri Harmandir Sahib (Temple d’Or), Amritsar : le Gurmukhi mot pour mot de Sri Guru Granth Sahib Ji, cité par Ang.",
+    "description": "Le Hukamnama de Sri Harmandir Sahib (Temple d’Or, Darbar Sahib), Amritsar, du {date} : Sri Guru Granth Sahib Ji, Ang {ang}. Gurmukhi mot pour mot, avec translittération.",
+    "descriptionNone": "Le Hukamnama quotidien de Sri Harmandir Sahib (Temple d’Or, Darbar Sahib), Amritsar : le Gurmukhi mot pour mot de Sri Guru Granth Sahib Ji, cité par Ang.",
     "statusBefore": "Le Hukamnama du {date} paraît ici après 5 h 30 environ, heure d’Amritsar. Le plus récent est ci-dessous.",
     "statusNotToday": "Aucun Hukamnama n’a paru ici pour le {date}. Le plus récent est ci-dessous.",
     "statusNone": "Aucun Hukamnama n’est encore disponible ici pour le {date}.",
@@ -693,7 +711,8 @@
     "shareWhatsApp": "Partager sur WhatsApp",
     "shareCopy": "Copier le shabad",
     "shareCopied": "Copié",
-    "shareHeading": "Hukamnama · Sri Harmandir Sahib, Amritsar · {date}"
+    "shareHeading": "Hukamnama · Sri Harmandir Sahib, Amritsar · {date}",
+    "contribute": "Gratuit, sans publicité et privé — et maintenu ainsi par la sangat."
   },
   "developers": {
     "metaTitle": "API Hukamnama pour les développeurs · Gurbani Soul",
@@ -751,7 +770,9 @@
     "t2": "Mentionnez la source du Hukamnama comme indiqué plus haut, avec le lien.",
     "t3": "Ne modifiez pas le gurmukhi, et ne le présentez pas comme officiel ni comme provenant du SGPC.",
     "t4": "L’API est fournie en l’état, sans garantie. Un usage qui nuit au service peut être limité ou bloqué.",
-    "contact": "Une question, ou un projet pour un gurdwara ? Écrivez à <link1>{email}</link1>."
+    "contact": "Une question, ou un projet pour un gurdwara ? Écrivez à <link1>{email}</link1>.",
+    "openapi": "L’API entière est décrite en <link1>OpenAPI 3.1</link1>, pour les générateurs de code et les outils comme Postman.",
+    "contribute": "L’API est gratuite pour tous, et la sangat la garde gratuite."
   },
   "learnArticle": {
     "updated": "· mis à jour le {date}",

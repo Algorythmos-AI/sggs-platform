@@ -82,7 +82,8 @@ class Gateway(unittest.TestCase):
 
     # -- the Hukamnama pages: the only page routes a function answers --------------------------
     def _page_rules(self, rw):
-        return [r for r in rw if "/hukamnama" in r["source"] and not r["source"].startswith(("/feeds", "/embed"))]
+        return [r for r in rw if "/hukamnama" in r["source"]
+                and not r["source"].startswith(("/feeds", "/embed", "/hukamnama-card"))]
 
     def test_hukamnama_feeds_go_to_all_with_the_pages(self):
         import sys
@@ -189,6 +190,16 @@ class Gateway(unittest.TestCase):
             self.assertEqual(embed_h[key], site_h[key], key)
         for h in VERCEL["headers"][2:]:                                                  # no later rule touches framing
             self.assertFalse({x["key"] for x in h["headers"]} & {"X-Frame-Options", "Content-Security-Policy"})
+
+    def test_the_hukamnama_card_goes_to_all_only_where_the_api_is_set(self):
+        import sys
+        sys.path.insert(0, str(ROOT / "webapp"))
+        import hukamnama_card
+        self.assertEqual(gg.CARD, hukamnama_card.PATH)
+        cards = [r for r in VERCEL["rewrites"] if r["source"] == gg.CARD.replace(".", "\\.")]
+        self.assertEqual([(r["destination"], r.get("has")) for r in cards],
+                         [("/api/svc/all", [{"type": "host", "value": CFG["staging"]["host"]}]),
+                          ("/api/svc/all", None)])
 
     def test_one_shell_per_enabled_language(self):
         self.assertEqual(gg.shell_files(), [f"_sggs/webapp/hukamnama_shells/{l}.html" for l in gg.languages()])

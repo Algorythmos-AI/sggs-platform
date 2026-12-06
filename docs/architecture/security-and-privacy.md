@@ -130,6 +130,9 @@ Store Connect, redirects permanently to `/en/privacy`:
   "Forget location" removes it.
 - **The Gurbani Soul pages** on `gurbanisoul.com` use Vercel Web Analytics: cookieless totals of
   page, referrer, country, browser, OS and device type, with a visitor hash discarded daily.
+  The same loader counts a few named clicks (elements marked `data-ev`: the home page's
+  Hukamnama card and API band, the contribute links and tiers, and the return from a completed
+  contribution) with at most one fixed word of data (`source` or `kind`); the policy names them.
   A language chosen in the language switcher is kept in the browser's local storage as `gs_lang`
   (never a cookie, never sent anywhere) and read only by the bare root, to open that language
   again; the policy names it among the browser's stored settings.

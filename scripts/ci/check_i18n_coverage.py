@@ -11,7 +11,7 @@ covered regions grow as pages move their copy into messages (COVERED); when ever
 covered the region becomes the whole page.
 
 Exempt: Gurmukhi (anything inside lang="pa" or class="gm" — scripture and the ੴ mark are never
-translated here) and its transliteration (class="rom"), text without letters (numbers, symbols, punctuation), the product name, email
+translated here) and its transliteration (class="rom"), anything marked translate="no" (code samples such as a curl line), text without letters (numbers, symbols, punctuation), the product name, email
 addresses, web addresses, dates and clock ranges formatted per language, and Learn article titles and descriptions (content, translated with the
 articles themselves). Stdlib only.
 """
@@ -104,6 +104,7 @@ class Scan(HTMLParser):
             covered = any(tag == t and (k is None or (v in classes if k == "class" else a.get(k) == v))
                           for t, k, v in self.regions)
         gm = gm or a.get("lang") == "pa" or "gm" in classes or "rom" in classes   # rom: transliteration
+        gm = gm or a.get("translate") == "no"              # code samples, marked never-translate in HTML
         if covered and not gm:
             for name in ATTRS:
                 if a.get(name):

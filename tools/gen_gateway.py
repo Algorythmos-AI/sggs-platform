@@ -19,7 +19,8 @@ Every CI deployment carries all six; gateway/routes.json decides, per environmen
     set, /{lang}/hukamnama, /{lang}/hukamnama/YYYY-MM-DD and /YYYY-MM (the only pages a function renders,
     webapp/hukamnama_page.py), the feeds /feeds/hukamnama.xml and .json (webapp/hukamnama_feed.py)
     /sitemap-hukamnama.xml (webapp/hukamnama_sitemap.py) and /embed/hukamnama, the page other
-    sites frame (webapp/hukamnama_embed.py), go to `all`, which is told that origin (build_api_functions.py).
+    sites frame (webapp/hukamnama_embed.py), and /hukamnama-card.json, the home page's card
+    (webapp/hukamnama_card.py), go to `all`, which is told that origin (build_api_functions.py).
     An environment without it has no such rule: those paths stay with the static site.
 
 Staging rules are host-conditioned and come first (Vercel applies the first matching rewrite), so
@@ -53,6 +54,7 @@ SHELL_DIR = "webapp/hukamnama_shells"   # in a bundle, under DATA_DIR; the Hukam
 FEEDS = ("/feeds/hukamnama.xml", "/feeds/hukamnama.json")   # webapp/hukamnama_feed.PATHS (a test keeps them equal)
 SITEMAP = "/sitemap-hukamnama.xml"      # webapp/hukamnama_sitemap.PATH (a test keeps them equal)
 EMBED = "/embed/hukamnama"              # webapp/hukamnama_embed.PATH; the one page that may be framed
+CARD = "/hukamnama-card.json"           # webapp/hukamnama_card.PATH; the home page's hero card (a test keeps them equal)
 # The value of Vercel's VERCEL_ENV in each environment's deployments (staging is an aliased preview).
 VERCEL_ENV = {"staging": "preview", "production": "production"}
 WEB_ONLY = ("src/**", "public/**", "e2e/**", "scripts/**", "dist/**", ".astro/**", "test-results/**",
@@ -149,7 +151,7 @@ def rewrites(cfg: dict) -> list[dict]:
             add(f"/{lang}/hukamnama", f"/{FN_DIR}/all", host)
             add(f"/{lang}/hukamnama/(\\d\\d\\d\\d-\\d\\d-\\d\\d)", f"/{FN_DIR}/all", host)
             add(f"/{lang}/hukamnama/(\\d\\d\\d\\d-\\d\\d)", f"/{FN_DIR}/all", host)   # the month archive
-            for document in FEEDS + (SITEMAP, EMBED):
+            for document in FEEDS + (SITEMAP, EMBED, CARD):
                 add(document.replace(".", "\\."), f"/{FN_DIR}/all", host)
         add("/api/(.*)", f"/{FN_DIR}/all", host)
         add("/readyz", f"/{FN_DIR}/all", host)

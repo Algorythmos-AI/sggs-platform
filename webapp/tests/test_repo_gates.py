@@ -1468,6 +1468,9 @@ class ExternalRequestAllowlist(unittest.TestCase):
         # JSON-LD vocabulary URI (@context / @type). It is a structured-data namespace, never a
         # network request, so it does not widen the CSP connect-src.
         "schema.org",
+        # The public Hukamnama API, printed as text in the home page's "free API" band (a curl
+        # line). The page never fetches it: its CSP connect-src stays 'self' + buttondown.
+        "api.gurbanisoul.com",
     }
 
     def setUp(self):

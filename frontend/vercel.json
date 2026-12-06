@@ -621,6 +621,16 @@
       "destination": "/api/svc/all"
     },
     {
+      "source": "/hukamnama-card\\.json",
+      "has": [
+        {
+          "type": "host",
+          "value": "sggs-staging.vercel.app"
+        }
+      ],
+      "destination": "/api/svc/all"
+    },
+    {
       "source": "/api/(.*)",
       "has": [
         {
@@ -676,6 +686,10 @@
     },
     {
       "source": "/embed/hukamnama",
+      "destination": "/api/svc/all"
+    },
+    {
+      "source": "/hukamnama-card\\.json",
       "destination": "/api/svc/all"
     },
     {

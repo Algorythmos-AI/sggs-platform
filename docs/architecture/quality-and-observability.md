@@ -100,7 +100,8 @@ service.
   production API verification step and `make verify-prod` default to
   `sggs-knowledge-base.onrender.com`, while production's `/api` is served by the Vercel
   functions. The canary's byte comparison does cover the production site.
-- **The website has no Lighthouse run and no page budget** beyond the repository gates' weight
-  limits for the Gurbani Soul pages; the wiki has both.
+- **The website's Lighthouse run is report-only** (`kb-lighthouse` in `e2e.yml`: `/en` and three
+  Knowledge Base pages, no assertions) and it has no page budget beyond the repository gates'
+  weight limits for the Gurbani Soul pages; the wiki has both.
 - **`api-image` is not a required check**, and `playwright` is required only by the
   deploy workflows, which wait for it.

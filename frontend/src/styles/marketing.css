@@ -647,3 +647,9 @@ html:root:lang(pa) :is(.eyebrow, .chapter-no, .mfoot-h) { font-size: 14px; }
 :lang(fr) :is(h1, h2, h3, h4, .h-story, .h-statement, .eyebrow, .cite, nav, nav *, button, button *, .btn, .btn *) {
   hyphens: manual; -webkit-hyphens: manual;
 }
+
+/* The nav's Hukamnama link carries a small gold "today" dot: a new Hukamnama every morning.
+   Decorative only (aria-hidden); gold as a fill, never as text. It takes no width in the row (the negative right margin gives back its 8px), so the nav's
+   measured slack is unchanged; it sits in the link's own padding. */
+.mnav-today { display: inline-block; width: 5px; height: 5px; margin: 0 -8px 0 3px; vertical-align: 0.45em;
+  border-radius: 50%; background: #FFBC0D; box-shadow: 0 0 0 1px rgba(138, 97, 0, .55); }

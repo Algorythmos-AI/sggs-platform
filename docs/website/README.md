@@ -18,9 +18,13 @@ The public web property is one Astro static site (`frontend/`) served on the pro
   under `/pa` (from 1.6.1) and `/fr` (from 1.6.2). See **Languages** below. Once the Hukamnama is
   launched (`HUKAMNAMA_LIVE`, `src/hukamnama.ts`), the day's Hukamnama page `/{lang}/hukamnama`
   (server-rendered, [the Hukamnama service](../architecture/hukamnama.md)) is a **Hukamnama** item in
-  `MarketingNav` (desktop row and menu sheet) and in the footer's Product column, and the home page
-  carries one card after the Nitnem chapter, apart from the verse band, that links to it and to the
-  API's page `/{lang}/developers`. Its labels are interface text only, never Gurbani.
+  `MarketingNav` (desktop row and menu sheet, with a small gold "today" dot; the menu sheet also
+  lists Developers) and in the footer's Product column. The home page's hero carries a Hukamnama
+  card (a Darbar Sahib photo, a link to the day and to `/{lang}/developers`) that fills itself from
+  the same-origin `/hukamnama-card.json` with the day's date, Ang and opening line, proven on the
+  server ([the website](../architecture/website.md)); after the proof strip a "free Hukamnama API"
+  band shows a `curl` line (text only) and links to the API page and its embed. `llms.txt` lists the
+  OpenAPI description at `/openapi/hukamnama.json`.
 - **The Knowledge Base** — `/library` (its home), `/search`, `/reader`, `/nitnem`, `/browse`, `/themes`, `/lineage`,
   `/trail`, `/analytics` (Insights), `/constellation`, `/raag-clock`, `/divergence` — uses
   `Base.astro`: the **Sri Guru Granth Sahib Ji Knowledge Base**, the scholarly study site, with
@@ -207,6 +211,12 @@ third-party host. Vercel Web Analytics must also be **enabled in the Vercel proj
 for data to be collected; until then the loader simply fetches nothing. The `ExternalRequestAllowlist`
 gate proves the marketing HTML/JS only references an approved host set and that the insights loader
 is always behind the hostname guard.
+
+Inside the same guard the loader defines Vercel's documented `window.va` queue and one delegated
+click listener: an element marked `data-ev="name"` sends a custom event of that name, with its
+`data-ev-source` / `data-ev-kind` word as the only data, and `/contribute#thank-you` sends
+`contribute_thanks` once. Off gurbanisoul.com nothing is defined (`e2e/contribute.spec.ts` proves
+it). Custom events need a Vercel plan that includes them; the privacy policy lists what is counted.
 
 ### Structured data (JSON-LD)
 

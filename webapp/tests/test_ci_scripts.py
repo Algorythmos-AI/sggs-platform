@@ -163,6 +163,13 @@ class I18nCoverage(unittest.TestCase):
                 '<a href="mailto:a@b.co">support@gurbanisoul.com</a><script>var x = "Hello";</script></footer>')
         self.assertEqual(self.bad(html), [])
 
+    def test_code_marked_translate_no_passes_but_its_label_is_still_checked(self):
+        html = ('<main id="main"><pre aria-label="Typed label"><code translate="no">curl https://api.example/v1/x</code></pre>'
+                '<p>Typed after</p></main>')
+        s = cov.Scan(set(), [("main", "id", "main")])
+        s.feed(html)
+        self.assertEqual(s.bad, ["[aria-label] 'Typed label'", "'Typed after'"])
+
     def test_a_region_ends_with_its_element(self):
         self.assertEqual(self.bad('<nav class="crumbs"><a>⟦Ĥöɱé⟧</a></nav><p>After the region</p>'), [])
 

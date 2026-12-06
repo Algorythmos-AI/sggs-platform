@@ -53,9 +53,10 @@ answers every path with `all`. The five contexts go live there together in a lat
 combines it with `serve.ROUTES` and writes the rewrites in `frontend/vercel.json`: every prefix of
 a routed context and its `/api/v1` twin to its function, everything else to `all` — staging's rules
 first, host-conditioned, then production's, host-less. An environment that names `hukamnama_api`
-(staging, and production since 1.7.0) also gets seven Hukamnama routes sent to `all`: the
+(staging, and production since 1.7.0) also gets eight Hukamnama routes sent to `all`: the
 day page, a dated day and a month archive (`/{lang}/hukamnama`, `/{lang}/hukamnama/YYYY-MM-DD`,
-`/{lang}/hukamnama/YYYY-MM`), the two feeds, the Hukamnama sitemap and the embed. They are the
+`/{lang}/hukamnama/YYYY-MM`), the two feeds, the Hukamnama sitemap, the embed and the home
+page's card data (`/hukamnama-card.json`). They are the
 only pages a function renders ([the website](website.md)), and `all` is told that environment's
 `hukamnama_api` origin. At deploy time `tools/build_api_functions.py` generates the functions themselves;
 nothing generated is committed.

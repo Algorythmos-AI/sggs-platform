@@ -26,7 +26,7 @@ the code named in its footer; the wiki gate keeps the footer honest.
 3. **Two API surfaces.** `/api/v1/*` is strict: unknown endpoint → 404; every error is
    `{error: {code, message, request_id}}`. `/api/*` is the legacy surface whose bodies the golden
    contract pins byte for byte. Any other path is offered in turn to the Hukamnama page, feed,
-   sitemap and embed renderers (each answers only when `HUKAMNAMA_API` is set; the pages and the embed also need the
+   sitemap, embed and home-card renderers (each answers only when `HUKAMNAMA_API` is set; the pages and the embed also need the
    language's built page shell), and
    otherwise is a static file from a realpath jail.
 4. **Dispatch.** `api()` looks up `(first segment, second segment)` in `ROUTES` — <!--fact:routes-->29<!--/fact--> routes, each
