@@ -5,6 +5,7 @@ on:
     branches: [integration, main]
   schedule:
     - cron: "0 6 * * 1"   # Monday full history scan
+  workflow_dispatch:       # the same history scan on demand (proves a fix without waiting for Monday)
 permissions:
   contents: read
 jobs:
@@ -18,7 +19,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: ${{ github.event_name == 'schedule' && 0 || 1 }}
+          # '0' as a string: in an Actions expression the number 0 is falsy, so `… && 0 || 1` was always 1 and
+          # every Monday history scan since #456 stopped at "history scan needs a full clone" (23 and 30 Nov 2026).
+          fetch-depth: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '0' || '1' }}
       # The tarball (not the binary) is cached, so a cache hit is still checked
       # against the pinned hash below before anything is extracted.
       - name: cache gitleaks tarball
@@ -51,7 +54,7 @@ jobs:
       # findings that are not secrets are listed by fingerprint in .gitleaksignore.
       - name: gitleaks (open-source binary — no org license needed)
         env:
-          GITLEAKS_MODE: ${{ github.event_name == 'schedule' && 'history' || 'tree' }}
+          GITLEAKS_MODE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'history' || 'tree' }}
         run: |
           set -euo pipefail
           if [ "$GITLEAKS_MODE" = history ]; then
@@ -94,3 +97,33 @@ jobs:
       # scripts/ci/npm-audit-exceptions.json for advisories with no patched release.
       - name: npm audit (frontend, docs-site)
         run: python3 scripts/ci/npm_audit_gate.py frontend docs-site
+
+  # A scheduled or dispatched run is nobody's pull request, so a red run was only visible in the Actions
+  # tab (the history scan failed silently on 23 and 30 Nov 2026). Open one issue; close it when green.
+  alert:
+    needs: [secrets, static-analysis, deps]
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TITLE: "security: the scheduled scan is failing"
+      RESULTS: "secrets=${{ needs.secrets.result }} static-analysis=${{ needs['static-analysis'].result }} deps=${{ needs.deps.result }}"
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+    steps:
+      - name: Open, update or close the issue
+        run: |
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')"
+          if [ "$FAILED" != "true" ]; then
+            if [ -n "$existing" ]; then gh issue close "$existing" --repo "$GITHUB_REPOSITORY" --comment "Green again ($RESULTS). $RUN_URL"; fi
+            exit 0
+          fi
+          body="The scheduled security scan failed ($RESULTS). A failing \`secrets\` job on the Monday run is the full-history gitleaks scan: treat a finding as a leaked secret (rotate it) unless it is proven a false positive, which goes in .gitleaksignore with its reason. Run: $RUN_URL"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$body"
+          fi

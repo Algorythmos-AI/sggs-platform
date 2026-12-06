@@ -1,6 +1,7 @@
 name: docs-reread
-# Weekly, after docs-freshness: give each stamped page whose cited code changed since its `verified`
-# stamp to an agent that re-reads it against that code, corrects what drifted and moves the stamp,
+# Weekly, after docs-freshness: give each stale stamped page (cited code changed since its `verified`
+# stamp first, then pages that cite no code and passed the 60-day limit; tools/docs_reread.py select)
+# to an agent that re-reads it against the code, corrects what drifted and moves the stamp,
 # then open ONE pull request, `bot/docs-reread` into integration, for a person to review.
 #
 # Until 2026-11-22 re-reading had no actor: docs-freshness listed the pages (#415 "12 pages to
@@ -51,6 +52,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read   # which pages open pull requests already edit
+      issues: write         # "waiting for the key" is an issue, closed by the first run that can re-read
     outputs:
       run: ${{ steps.pick.outputs.run }}
       base: ${{ steps.pick.outputs.base }}
@@ -73,6 +75,30 @@ jobs:
             echo "The re-read is waiting for the key: add the repository secret ANTHROPIC_API_KEY (docs/process/runbooks/docs-site.md#the-re-read-bot). Nothing was re-read; the weekly docs-freshness pull request still lists the pages." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "The re-read is waiting for DOCS_BOT_TOKEN, which opens its pull request (docs/process/runbooks/docs-site.md#the-pin-bots-token-docs_bot_token). Nothing was re-read, so no tokens were spent on work that could not be delivered." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # The summary alone was invisible: the 23 and 30 Nov 2026 runs were green and re-read nothing. A missing
+      # secret is an issue; pausing on purpose (DOCS_REREAD_PAUSED) is not.
+      - name: Open, update or close the "waiting" issue
+        if: env.PAUSED != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "docs: the re-read bot is waiting for a secret"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')"
+          if [ "$GO" = "true" ]; then
+            if [ -n "$existing" ]; then gh issue close "$existing" --repo "$GITHUB_REPOSITORY" --comment "Both secrets are set; this run can re-read. $RUN_URL"; fi
+            exit 0
+          fi
+          if [ "$HAVE_KEY" != "true" ]; then missing="ANTHROPIC_API_KEY"; else missing="DOCS_BOT_TOKEN"; fi
+          body="$(printf '%s\n\n%s\n\nLast checked: %s\n' \
+            "The weekly re-read bot (docs-reread) ran and re-read nothing: the repository secret \`$missing\` is not set. Stale wiki pages are not being re-read." \
+            "Set it as in docs/process/runbooks/docs-site.md#the-re-read-bot (\`gh secret set $missing --repo $GITHUB_REPOSITORY\`), then run *docs-reread* by hand with max_pages=1 and review that pull request first." \
+            "$RUN_URL")"
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --label documentation --body "$body"
           fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: env.GO == 'true'
@@ -104,7 +130,8 @@ jobs:
           plan = json.load(open(sys.argv[1]))
           with open(sys.argv[2], "a") as out:
               out.write(f"## Re-reading {len(plan['pages'])} page(s) at {plan['commit'][:12]}\n\n")
-              out.writelines(f"- `{p['page']}` ({len(p['changed'])} changed file(s))\n" for p in plan["pages"])
+              out.writelines(f"- `{p['page']}` ({len(p['changed'])} changed file(s))\n" if p.get("reason", "code-changed") == "code-changed"
+                            else f"- `{p['page']}` ({p['reason']}: re-read whole)\n" for p in plan["pages"])
               if plan["skipped"]:
                   out.write("\nLeft out:\n\n")
                   out.writelines(f"- `{s['page']}`: {s['why']}\n" for s in plan["skipped"])
@@ -165,6 +192,7 @@ jobs:
           settings: '{"includeCoAuthoredBy": false}'
           claude_args: >-
             --permission-mode default
+            --model claude-sonnet-5-5
             --max-turns 40
             --allowedTools "Read,Glob,Grep,Edit(docs/**),Bash(python3 tools/docs_check.py),Bash(python3 tools/docs_check.py:*),Bash(python3 tools/docs_coupling.py:*),Bash(python3 tools/gurmukhi_diff.py:*),Bash(git log:*),Bash(git diff:*),Bash(git show:*)"
             --disallowedTools "Write,NotebookEdit,WebFetch,WebSearch,Edit(docs/scripture/**),Bash(git commit:*),Bash(git push:*),Bash(git checkout:*),Bash(git reset:*),Bash(git switch:*)"

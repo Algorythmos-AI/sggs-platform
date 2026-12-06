@@ -2,7 +2,8 @@
 # on every build by docs-site/scripts/check-links.mjs; this file governs the outside world only.
 scheme = ["https", "http"]
 max_concurrency = 8
-max_retries = 2
+max_retries = 4
+retry_wait_time = 10   # seconds; a 503 from github.com is throttling and clears on a slower retry
 timeout = 20
 accept = [200, 201, 204, 206, 301, 302, 303, 307, 308, 429]
 # Only links that leave the repository: relative paths are the build's job.
@@ -19,3 +20,10 @@ exclude = [
   "^https://unsplash\\.com/",                   # answers 401 to GitHub runner IPs (datacenter bot wall), 200 elsewhere
   "^mailto:",
 ]
+
+# github.com answers a burst from one runner with 503 (the 2 and 30 Nov 2026 weekly runs: every error was a
+# github.com 503, and a re-run an hour later was green). Ask it slowly instead of accepting 503, which would
+# also hide a real outage of any other site.
+[hosts."github.com"]
+concurrency = 2
+request_interval = "300ms"

@@ -50,9 +50,9 @@ jobs:
           path: frontend/playwright-report/
           retention-days: 7
   kb-lighthouse:
-    # Report-only. Lighthouse's default mobile emulation on three Knowledge Base pages, served by
-    # serve.py from the pinned database (frontend/.lighthouserc.json: three runs each, no
-    # assertions). Nothing requires this job and no deploy waits for it; read the artifact.
+    # Report-only. Lighthouse's default mobile emulation on the home page (/en) and three Knowledge
+    # Base pages, served by serve.py from the pinned database (frontend/.lighthouserc.json: three
+    # runs each, no assertions). Nothing requires this job and no deploy waits for it; read the artifact.
     runs-on: ubuntu-latest
     continue-on-error: true
     timeout-minutes: 20

@@ -117,3 +117,17 @@ test('Knowledge Base footer and support page link to /contribute when it is on',
   await expect(page.locator('#v-support a[href="/en/contribute"]').first()).toBeVisible();
   await expect(page.locator('#v-support .give-card')).toHaveCount(on ? 1 : 0);
 });
+
+test('named click events stay inert off gurbanisoul.com', async ({ page }) => {
+  // The click-event listener and the window.va queue live inside Analytics.astro's hostname
+  // guard: on localhost/staging nothing is defined and a marked click sends nothing.
+  const external: string[] = [];
+  page.on('request', (r) => { if (!r.url().startsWith(new URL(page.url() || 'http://x').origin)) external.push(r.url()); });
+  await page.goto('/en/');
+  expect(await page.evaluate(() => typeof (window as unknown as { va?: unknown }).va)).toBe('undefined');
+  expect(await page.locator('[data-ev]').count()).toBeGreaterThan(0);
+  await page.locator('#top [data-ev="hero_hukam_click"]').first().evaluate((a) => a.addEventListener('click', (e) => e.preventDefault()));
+  await page.locator('#top [data-ev="hero_hukam_click"]').first().click();
+  expect(await page.evaluate(() => typeof (window as unknown as { vaq?: unknown }).vaq)).toBe('undefined');
+  expect(external.filter((u) => u.includes('_vercel/insights'))).toEqual([]);
+});

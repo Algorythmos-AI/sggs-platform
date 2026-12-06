@@ -100,7 +100,8 @@ Both sites send their headers from `vercel.json`:
   `contents: read`, with `issues: write` only where a workflow files an issue, and
   `contents: write` only for tagging a release.
 - **Scans** (`security.yml`): gitleaks on every change (the required `secrets` check), and over
-  the whole git history every Monday (known non-secrets listed by fingerprint in `.gitleaksignore`);
+  the whole git history every Monday (known non-secrets listed by fingerprint in `.gitleaksignore`;
+  a failing scheduled scan opens an issue);
   the required `deps` check, `npm audit --audit-level=high` for the website and the wiki (dated exceptions only for advisories with no fix, in `scripts/ci/npm-audit-exceptions.json`); bandit, semgrep and actionlint.
   Dependabot proposes npm, Actions and Docker updates weekly.
 - **The dataset is fetched only by pin.** `fetch_dataset.py` downloads the exact object named in
@@ -129,6 +130,9 @@ Store Connect, redirects permanently to `/en/privacy`:
   "Forget location" removes it.
 - **The Gurbani Soul pages** on `gurbanisoul.com` use Vercel Web Analytics: cookieless totals of
   page, referrer, country, browser, OS and device type, with a visitor hash discarded daily.
+  The same loader counts a few named clicks (elements marked `data-ev`: the home page's
+  Hukamnama card and API band, the contribute links and tiers, and the return from a completed
+  contribution) with at most one fixed word of data (`source` or `kind`); the policy names them.
   A language chosen in the language switcher is kept in the browser's local storage as `gs_lang`
   (never a cookie, never sent anywhere) and read only by the bare root, to open that language
   again; the policy names it among the browser's stored settings.

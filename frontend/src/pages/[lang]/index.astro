@@ -9,6 +9,7 @@ import DeviceFrame from '../../components/DeviceFrame.astro';
 import PhotoBand from '../../components/PhotoBand.astro';
 import Newsletter from '../../components/Newsletter.astro';
 import ContributeBand from '../../components/ContributeBand.astro';
+import HukamnamaHeroCard from '../../components/HukamnamaHeroCard.astro';
 import JsonLd from '../../components/JsonLd.astro';
 import { SITE_URL, APP_STORE_URL, APP_STORE_LIVE, SUPPORT_EMAIL } from '../../site.ts';
 import { LEARN_SLUGS } from '../../routes';
@@ -39,7 +40,7 @@ import voiceShot from '../../assets/app/iphone-voice-m9-light.png';
 import compareShot from '../../assets/app/iphone-compare-light.png';
 import { localeStaticPaths, type Locale } from "../../i18n/locales";
 import { localizeHref } from "../../i18n/paths";
-import { HUKAMNAMA_LIVE, DEVELOPERS_PATH } from "../../hukamnama";
+import { HUKAMNAMA_LIVE, HUKAMNAMA_API, DEVELOPERS_PATH } from "../../hukamnama";
 import { fmtAng, fmtNumber } from "../../i18n/format";
 import { ENABLED_LOCALES, LOCALES } from "../../i18n/locales";
 import { learnHref, articleLangFor } from "../../i18n/content";
@@ -112,6 +113,7 @@ const organization = {
   name: "Algorythmos Pty Ltd",
   url: SITE_URL,
   logo: `${SITE_URL}/icons/icon-512.png`,
+  ...(APP_STORE_LIVE ? { sameAs: [APP_STORE_URL] } : {}),
   contactPoint: {
     "@type": "ContactPoint",
     contactType: "customer support",
@@ -201,6 +203,7 @@ const softwareApplication = {
           <ul class="hero-chips hero-rise" style="--i:4" aria-label={t("home.hero.chipsLabel")}>
             <li>{t("home.hero.chipOffline")}</li><li>{t("home.hero.chipNoAccount")}</li><li>{t("home.hero.chipNoTracking")}</li>
           </ul>
+          {HUKAMNAMA_LIVE && <div class="hero-rise" style="--i:5"><HukamnamaHeroCard lang={lang} /></div>}
         </div>
         <div class="hero-device">
           <DeviceFrame src={readerLight} eager alt={t("home.hero.deviceAlt")} />
@@ -217,6 +220,30 @@ const softwareApplication = {
       </ul>
     </div>
   </section>
+
+  <!-- 2b · FREE HUKAMNAMA API — for developers, gurdwaras and Sikh organisations. Text only: the
+       example request is printed, never run, so the page still fetches nothing from another host. -->
+  {HUKAMNAMA_LIVE && (
+    <section class="sec-thin surface-paper api-sec" aria-labelledby="api-h">
+      <div class="wrap api-band reveal">
+        <div class="api-copy">
+          <p class="eyebrow">{t("home.api.eyebrow")}</p>
+          <h2 class="api-h" id="api-h">{t("home.api.title")}</h2>
+          <p class="api-body">{t("home.api.body")}</p>
+          <ul class="api-chips" aria-label={t("home.api.chipsLabel")}>
+            <li>{t("home.api.chipNoKey")}</li><li>{t("home.api.chipNoAccount")}</li><li>{t("home.api.chipCors")}</li><li>{t("home.api.chipOpenapi")}</li>
+          </ul>
+        </div>
+        <div class="api-try">
+          <pre class="api-code" aria-label={t("home.api.codeLabel")}><code translate="no">curl {HUKAMNAMA_API}/v1/hukamnama/today</code></pre>
+          <p class="api-links">
+            <a class="link-more" href={L(DEVELOPERS_PATH)} data-ev="api_band_click">{t("home.api.docs")}</a>
+            <a class="link-more" href={L(DEVELOPERS_PATH) + "#embed"} data-ev="api_band_click">{t("home.api.embed")}</a>
+          </p>
+        </div>
+      </div>
+    </section>
+  )}
 
   <!-- 3 · THE VERSE (the only Gurmukhi verse on Home — byte-gated against the DB) -->
   <section class="verse-band">
@@ -297,20 +324,6 @@ const softwareApplication = {
       </div>
     </div>
   </section>
-
-  <!-- 7b · TODAY'S HUKAMNAMA — a plain link to the day's page (/{lang}/hukamnama, server-rendered)
-       and its API's page, once launched (HUKAMNAMA_LIVE). Interface text only: no Gurbani here, and
-       it sits apart from the verse band so the home verse is never read as the Hukamnama. -->
-  {HUKAMNAMA_LIVE && (
-    <section class="sec-thin surface-warm hk-strip">
-      <div class="wrap">
-        <div class="hk-card reveal">
-          <a class="hk-main" href={L("/hukamnama")}><span>{t("home.hukamnama.link")}</span><span class="hk-arrow" aria-hidden="true">→</span></a>
-          <a class="link-more hk-dev" href={L(DEVELOPERS_PATH)} data-astro-prefetch>{t("home.hukamnama.developers")}</a>
-        </div>
-      </div>
-    </section>
-  )}
 
   <!-- 8 · RAAG CLOCK (dark) — a static screenshot only; the live dial lives on /watch -->
   <section class="sec surface-ink" id="story-watch" data-theme="dark" data-chapter="watch">
@@ -423,6 +436,9 @@ const softwareApplication = {
     </div>
   </section>
 
+  <!-- 12b · KEEP IT FREE — the ask follows the trust story (renders nothing when contributions are off) -->
+  <ContributeBand />
+
   <!-- 13 · LEARN + KNOWLEDGE BASE BRIDGE -->
   <section class="sec surface-paper hair-top" id="story-learn">
     <div class="wrap">
@@ -470,9 +486,6 @@ const softwareApplication = {
     </div>
   </section>
 
-  <!-- 13b · KEEP IT FREE — quiet invitation to /contribute (renders nothing when contributions are off) -->
-  <ContributeBand />
-
   <!-- 14 · DOWNLOAD BAND (dark) — the artwork again, faint, behind a warm-ink scrim -->
   <section class="dl-band surface-ink" id="download" data-theme="dark">
     <div class="dl-art" aria-hidden="true">
@@ -502,16 +515,19 @@ const softwareApplication = {
   <style>
     #top { scroll-margin-top: 76px; }
 
-    /* 7b · Today's Hukamnama: one quiet bordered row on the Nitnem surface */
-    .hk-strip { padding-top: 0; }
-    .hk-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px;
-      padding: 10px 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
-    .hk-main { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; min-width: 0;
-      color: var(--ink); text-decoration: none; font-family: var(--serif-display); font-size: clamp(18px, 2vw, 22px); font-weight: 600; }
-    .hk-main span:first-child { text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 1px; text-underline-offset: 5px; }
-    .hk-main:hover span:first-child, .hk-main:focus-visible span:first-child { text-decoration-color: var(--accent); }
-    .hk-arrow { color: var(--accent-text); }
-    .hk-dev { font-size: 15px; }
+    /* 2b · Free Hukamnama API */
+    .api-sec { padding-top: clamp(18px, 2.4vw, 32px); }
+    .api-band { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px 48px; align-items: center;
+      padding: clamp(22px, 3vw, 34px) clamp(20px, 3vw, 36px); border: 1px solid var(--line); border-radius: 22px; background: var(--card); }
+    @media (min-width: 900px) { .api-band { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+    .api-h { font-size: clamp(24px, 3vw, 34px); margin: 0 0 10px; color: var(--ink); }
+    .api-body { margin: 0; color: var(--ink-soft); max-width: 52ch; }
+    .api-chips { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .api-chips li { font-size: 13px; line-height: 1; padding: 7px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-soft); }
+    .api-try { min-width: 0; }
+    .api-code { margin: 0; padding: 14px 16px; border-radius: 14px; background: #17110a; color: #f3ead9;
+      font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .api-links { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 12px 0 0; }
     [data-chapter] { scroll-margin-top: 72px; }
 
     /* 1 · Hero */

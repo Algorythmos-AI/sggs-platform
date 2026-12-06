@@ -19,6 +19,7 @@ import { SITE_URL, SUPPORT_EMAIL } from "../../site";
 import { HUKAMNAMA_API, HUKAMNAMA_EARLIEST, HUKAMNAMA_EMBED_THEMES, HUKAMNAMA_LIST, HUKAMNAMA_LIVE, TERMS_ANCHOR } from "../../hukamnama";
 import { ENABLED_LOCALES, localeStaticPaths, type Locale } from "../../i18n/locales";
 import { localizeHref } from "../../i18n/paths";
+import { CONTRIBUTE_MODE } from "../../contribute";
 import { useT, type MessageKey } from "../../i18n/t";
 
 export const getStaticPaths = localeStaticPaths;
@@ -88,6 +89,14 @@ const fields: { names: string[]; key: MessageKey }[] = [
 ];
 
 const curl = `curl ${V1}/hukamnama/today`;
+const python = `import json, urllib.request
+
+day = json.load(urllib.request.urlopen("${V1}/hukamnama/today"))
+if day["status"] == "published":
+    print(day["citation"])
+    for line in day["lines"]:
+        print(line["gurmukhi"])`;
+const OPENAPI_PATH = "/openapi/hukamnama.json";
 const verifyJs = `const res = await fetch("${V1}/hukamnama/today");
 const day = await res.json();
 
@@ -144,6 +153,8 @@ const apiLd = {
       <h2>{t("developers.start")}</h2>
       <p>{t("developers.startBody")}</p>
       <pre class="dev-code" tabindex="0" translate="no"><code>{curl}</code></pre>
+      <pre class="dev-code" tabindex="0" translate="no" aria-label="Python"><code>{python}</code></pre>
+      <p><CodeText k="developers.openapi" href={OPENAPI_PATH} /></p>
       <p><CodeText k="developers.startPending" values={{ utc: "UTC+05:30", pending: '"status": "pending"' }} /></p>
     </section>
 
@@ -224,6 +235,9 @@ const apiLd = {
         {terms.map((k) => <li><CodeText k={k} /></li>)}
       </ul>
       <p><CodeText k="developers.contact" values={{ email: SUPPORT_EMAIL }} href={`mailto:${SUPPORT_EMAIL}`} /></p>
+      {CONTRIBUTE_MODE !== "off" && (
+        <p>{t("developers.contribute")} <a href={localizeHref("/contribute", lang)} data-ev="contribute_click" data-ev-source="developers">{t("contributeBand.cta")}<span aria-hidden="true">&nbsp;→</span></a></p>
+      )}
     </section>
   </LegalPage>
 

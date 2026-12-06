@@ -24,5 +24,6 @@ The daily Hukamnama from Sri Harmandir Sahib, Amritsar. SGPC publishes the Hukam
 - [Today's Hukamnama](https://gurbanisoul.com/en/hukamnama): also in Punjabi (/pa/hukamnama) and French (/fr/hukamnama); a past day is at /en/hukamnama/YYYY-MM-DD
 - [For developers](https://gurbanisoul.com/en/developers): the free API, how to check the text against its hash, display rules and terms
 - API: https://api.gurbanisoul.com/v1/hukamnama/today (JSON, no key)
+- OpenAPI 3.1 description: https://gurbanisoul.com/openapi/hukamnama.json
 - Feeds: https://gurbanisoul.com/feeds/hukamnama.xml and https://gurbanisoul.com/feeds/hukamnama.json
 - A Hukamnama belongs to its date in Amritsar (UTC+05:30). Call it today's only on that date.

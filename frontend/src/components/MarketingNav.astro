@@ -16,7 +16,7 @@
 // launched in production (HUKAMNAMA_LIVE, hukamnama.ts). No prefetch: the page is rendered per request.
 import { APP_STORE_URL, APP_STORE_LIVE } from "../site";
 import { CONTRIBUTE_MODE } from "../contribute";
-import { HUKAMNAMA_LIVE } from "../hukamnama";
+import { HUKAMNAMA_LIVE, DEVELOPERS_PATH } from "../hukamnama";
 import { localeOf, localizeHref } from "../i18n/paths";
 import { useT } from "../i18n/t";
 import LanguageSwitcher from "./LanguageSwitcher.astro";
@@ -42,7 +42,7 @@ const links = [
   { href: L("/features"), label: t("nav.features"), prefetch: true },
   { href: L("/watch"), label: t("nav.watch"), prefetch: true },
   { href: L("/learn"), label: t("nav.learn"), prefetch: true },
-  ...(HUKAMNAMA_LIVE ? [{ href: L("/hukamnama"), label: t("nav.hukamnama"), prefetch: false }] : []),
+  ...(HUKAMNAMA_LIVE ? [{ href: L("/hukamnama"), label: t("nav.hukamnama"), prefetch: false, today: true }] : []),
   { href: "/search", label: t("nav.knowledgeBase") },
   { href: L("/support"), label: t("nav.support"), prefetch: true },
 ];
@@ -57,7 +57,7 @@ const links = [
     <nav class="mnav-links" aria-label={t("nav.primaryLabel")}>
       {links.map((l) => (
         <a href={l.href} data-astro-prefetch={l.prefetch ? "" : undefined}
-           aria-current={isCurrent(l.href) ? "page" : undefined}>{l.label}</a>
+           aria-current={isCurrent(l.href) ? "page" : undefined}>{l.label}{l.today && <span class="mnav-today" aria-hidden="true"></span>}</a>
       ))}
     </nav>
 
@@ -65,7 +65,7 @@ const links = [
       <LanguageSwitcher variant="nav" />
       <button id="themeBtn" class="mnav-icon" aria-label={t("nav.theme")}>◐</button>
       {giveOn && (
-        <a class="mnav-give" href={L("/contribute")} data-astro-prefetch
+        <a class="mnav-give" href={L("/contribute")} data-astro-prefetch data-ev="contribute_click" data-ev-source="nav"
            aria-current={isCurrent(L("/contribute")) ? "page" : undefined}>
           <Fragment set:html={heart} /><span class="lbl">{t("nav.contribute")}</span>
         </a>
@@ -92,13 +92,16 @@ const links = [
     <nav class="mm-links" aria-label={t("nav.menuLabel")}>
       {links.map((l) => (
         <a href={l.href} data-astro-prefetch={l.prefetch ? "" : undefined}
-           aria-current={isCurrent(l.href) ? "page" : undefined}>{l.label}</a>
+           aria-current={isCurrent(l.href) ? "page" : undefined}>{l.label}{l.today && <span class="mnav-today" aria-hidden="true"></span>}</a>
       ))}
     </nav>
     <div class="mm-sub">
       <a href={L("/privacy")} data-astro-prefetch aria-current={isCurrent(L("/privacy")) ? "page" : undefined}>{t("nav.privacy")}</a>
+      {HUKAMNAMA_LIVE && (
+        <a href={L(DEVELOPERS_PATH)} data-astro-prefetch aria-current={isCurrent(L(DEVELOPERS_PATH)) ? "page" : undefined}>{t("footer.developers")}</a>
+      )}
       {giveOn && (
-        <a class="mm-give" href={L("/contribute")} data-astro-prefetch
+        <a class="mm-give" href={L("/contribute")} data-astro-prefetch data-ev="contribute_click" data-ev-source="nav"
            aria-current={isCurrent(L("/contribute")) ? "page" : undefined}>
           <Fragment set:html={heart} /><span>{t("nav.contribute")}</span>
         </a>

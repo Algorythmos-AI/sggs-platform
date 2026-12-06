@@ -46,8 +46,8 @@ yet created may be `null`, and the page shows that tier as not connected.
 | Kind | Amounts |
 |---|---|
 | Your own amount | from A$0.50 (Stripe's AUD floor), shown first |
+| Monthly | A$5, A$11, A$21 (listed before one-time) |
 | One time | A$5, A$11, A$21, A$51 |
-| Monthly | A$5, A$11, A$21 |
 
 The **price lives in Stripe**, on each Payment Link. In `contribute.ts` a tier is a key
 (`once-21`, `monthly-11`), a display amount and its link. The page reads the number from the key and
@@ -64,6 +64,7 @@ support. The live and test sets are kept side by side in `contribute.ts`, one li
 | 1.4.4 | The page, the mode switch and the privacy policy's Contributions section. One-time A$11/21/51/101, monthly A$5/11/21, your own amount from A$5. |
 | 1.4.5 | Your own amount from A$0.50, with new live and test links (the old A$5 link retired after deploy); the ABN in the tax answer. |
 | 1.4.6 | One-time tiers A$5, A$11, A$21 and A$51 (new A$5 links), with your own amount above the cards; larger gifts go through the custom amount. |
+| next | Monthly tiers listed before one-time. Quiet links where readers already trust the work: a line after the reading on the Hukamnama pages (not the embed), one on the developers page, and the home band moved to follow "Private by design". |
 | 1.6.0–1.6.2 | The page moves under the language prefix (`/en/contribute`) and gains Punjabi and French versions, signed off with the legal review of Privacy and Contribute (gate G4). Checkout stays in English. |
 
 ## Runbook: change the mode

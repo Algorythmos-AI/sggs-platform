@@ -5,15 +5,18 @@
     python3 tools/docs_reread.py prompt PAGE --row-file FRESH.json --base SHA --today YYYY-MM-DD
     python3 tools/docs_reread.py validate --base REV [--stamp SHA] --today YYYY-MM-DD PAGE [PAGE …]
 
-The weekly docs-freshness run lists the stamped pages whose cited code changed since their stamp;
-until 2026-11-22 nobody re-read them (#415 "12 pages to re-read" was an empty commit). docs-reread
+The weekly docs-freshness run lists the stale stamped pages (cited code changed, or no code cited and
+the stamp older than 60 days); until 2026-11-22 nobody re-read them (#415 "12 pages to re-read" was an empty commit). docs-reread
 gives each such page to an agent that re-reads it against the code, corrects what drifted and moves
 its stamp, and opens one pull request for a person to review. The agent only edits the working
 tree: this script decides what it may touch and checks what it did, and the workflow commits.
 
-- `select` keeps the pages whose cited code changed (`reason == "code-changed"`), drops scripture
-  pages, generated pages, sibling copies and pages an open pull request already edits (`--busy`),
-  and caps the list at `--max` (at most MAX_PAGES): the cost bound of one run.
+- `select` keeps every stale page (REREAD_REASONS): the ones whose cited code changed first, then
+  the ones that cite no code and whose stamp passed docs_check's 60-day limit, then any whose stamp
+  is no longer in the history (owner decision 2026-12-04: nothing else re-reads the age-stale pages,
+  which were 38 of 43 stale pages that day). It drops scripture pages, generated pages, sibling
+  copies and pages an open pull request already edits (`--busy`), and caps the list at `--max` (at
+  most MAX_PAGES): the cost bound of one run.
 - `prompt` writes the agent's instructions for one page: the rules of the sggs-docs-sync skill.
 - `validate` fails unless every change in the working tree (against `--base`) is to one of the
   given pages; no page is under docs/scripture/ or generated; a moved stamp names `--base` and
@@ -34,6 +37,8 @@ import docs_check as dc  # noqa: E402
 import gurmukhi_diff as gd  # noqa: E402
 
 MAX_PAGES = 8
+# The stale reasons the bot re-reads, in priority order (docs_check.stale_reason).
+REREAD_REASONS = ("code-changed", "old-no-code", "not-in-history")
 FORBIDDEN = ("docs/scripture/",)
 STAMP_RE = re.compile(r"^verified:\s*\n\s+commit:\s*\"?([0-9a-f]{7,40})\"?\s*\n\s+date:\s*\"?(\d{4}-\d{2}-\d{2})\"?", re.M)
 
@@ -47,22 +52,31 @@ def select(fresh: dict, busy: set[str] | None = None, limit: int = MAX_PAGES) ->
     limit = max(0, min(int(limit), MAX_PAGES))
     busy = busy or set()
     pages, skipped = [], []
-    for r in fresh.get("stale", []):
+    rank = {reason: i for i, reason in enumerate(REREAD_REASONS)}
+    rows = sorted(fresh.get("stale", []), key=lambda r: rank.get(r.get("reason"), len(rank)))  # stable: keeps
+    for r in rows:                                                                           # docs_check's order
         page = r["page"]
-        why = ("not code-changed" if r.get("reason") != "code-changed" else
+        why = (f"not re-read by the bot ({r.get('reason') or 'fresh'})" if r.get("reason") not in REREAD_REASONS else
                "never edited by the bot" if is_forbidden(page) else
                "an open pull request edits it" if page in busy else
                f"over this run's limit of {limit}" if len(pages) >= limit else "")
         if why:
             skipped.append({"page": page, "why": why})
         else:
-            pages.append({"page": page, "stamp": r.get("commit", ""), "changed": r.get("changed", [])})
+            pages.append({"page": page, "stamp": r.get("commit", ""), "changed": r.get("changed", []),
+                          "reason": r.get("reason", "")})
     return {"commit": fresh.get("commit", ""), "pages": pages, "skipped": skipped}
 
 
 def prompt(page: str, row: dict, base: str, today: str) -> str:
     changed = "\n".join(f"- {c}" for c in row.get("changed", [])) or "- (none listed)"
     stamp = base[:8]
+    if row.get("reason") in ("old-no-code", "not-in-history"):
+        why = ("It cites no code, and its stamp is older than the wiki's 60-day limit, so nothing tells us it is\n"
+               "still true: check every claim against the repository as it is now." if row.get("reason") == "old-no-code" else
+               "Its stamp names a commit that is no longer in the history (a squash merge or a rewrite), so\n"
+               "check every claim against the repository as it is now.")
+        changed = f"{why}\nFind what each claim depends on (paths, workflows, scripts, Makefile targets, settings) and read it."
     return f"""You are re-reading one page of this repository's engineering wiki against the code it describes.
 A person reviews everything you change before it merges.
 

@@ -3,6 +3,24 @@
 The format below (newest first) follows [Keep a Changelog](https://keepachangelog.com);
 entries prior to v1.1.0 are the project's original prose style and are preserved verbatim.
 
+## [1.7.9] — 2026-12-06
+
+The release that puts today's Hukamnama and the free Hukamnama API on the home page's first screen, improves search basics, and adds gentle contribution asks. No scripture, corpus or dataset change.
+
+### Added
+- **Today's Hukamnama in the home page's hero** (#491): a card with a Darbar Sahib photo, linking to the day and to the API page. It fills itself from the new same-origin `/hukamnama-card.json` with the day's date, Ang and opening line, read from the server's corpus after the whole range hashes to the published `range_sha256`. Before the morning's publication it shows the latest day under its own date. If the day can't be proven, the card stays a plain link. The old section-7b strip is gone.
+- **"A free Hukamnama API" band** on the home page: a `curl` line (text only, never fetched) and links to the API docs and the embed.
+- **OpenAPI description** at `/openapi/hukamnama.json` (the contract file byte for byte), linked from the developers page (which adds a Python example) and `llms.txt`.
+- **Named click events** (cookieless Vercel Web Analytics, only on gurbanisoul.com): the hero Hukamnama card, the API band, the contribute links and tiers, and the return from a completed contribution. The privacy policy (dated 6 December 2026) names them.
+
+### Changed
+- **Search basics:** home and Hukamnama titles and descriptions name today's Hukamnama, Sri Darbar Sahib and the free API (en/pa/fr, approved by the owner 2026-12-06). `Organization.sameAs` carries the App Store URL. Sitemap `lastmod` bumped for home, developers, contribute and privacy.
+- **Contributions:** a quiet line after the reading on the Hukamnama pages (not the embed) and on the developers page; the home band now follows "Private by design"; `/contribute` lists monthly before one-time. Links and amounts are unchanged.
+- **Nav:** a small gold "today" dot on the Hukamnama link; the menu sheet lists Developers.
+- **Privacy:** the policy now names the Hukamnama and Developers pages among those that count page views.
+- **CI:** the i18n coverage check skips code marked `translate="no"`; `kb-lighthouse` also reports `/en`. Scheduled wiki jobs report their failures (#486, #487).
+- **Wiki** (#489, #490): weekly refresh and sibling docs pins.
+
 ## [1.7.8] — 2026-12-04
 
 The release behind iOS 1.7.8: the Gurbani Soul app is never left on an empty Hukamnama sheet, and a day whose source page uses a legacy font still publishes. No scripture, corpus or dataset change.

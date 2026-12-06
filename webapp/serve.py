@@ -26,8 +26,8 @@ PORT = int(os.environ.get('PORT') or os.environ.get('SGGS_PORT') or '7777')
 # doesn't force an 86 MB DB re-commit. /api/meta and /api/health prefer these; the
 # DB meta row is the fallback. Bump on every search-logic release so the UI footer
 # (which reads /api/meta) reflects the running build.
-APP_VERSION = '1.7.8'
-APP_BUILT = '2026-12-04'
+APP_VERSION = '1.7.9'
+APP_BUILT = '2026-12-06'
 
 
 # The exact source commit of the running build, so a deploy can be verified by
@@ -55,6 +55,7 @@ import hukamnama_page   # the only HTML this server renders; off unless configur
 import hukamnama_feed   # the Hukamnama feeds (Atom, JSON Feed); off unless configured
 import hukamnama_sitemap   # the Hukamnama pages' own sitemap; off unless configured
 import hukamnama_embed   # the Hukamnama embed, the one framable page; off unless configured
+import hukamnama_card   # the home page's Hukamnama card (same-origin JSON); off unless configured
 core.APP_VERSION, core.APP_BUILT, core.APP_COMMIT = APP_VERSION, APP_BUILT, APP_COMMIT
 from sggs.core import (ApiError, LINE_COLS, _FALLTHROUGH, _ID_MAX, _int, _int_str, _local,   # noqa: F401
     attach_translations, db, have_fts, rows_to_list)   # noqa: F401  (re-exported)
@@ -356,6 +357,8 @@ class H(BaseHTTPRequestHandler):
             if hukamnama_sitemap.respond(self, u.path):        # and their sitemap
                 return
             if hukamnama_embed.respond(self, u.path, u.query):  # and the embed other sites frame
+                return
+            if hukamnama_card.respond(self, u.path, u.query):   # and the home page's card
                 return
             return self._serve_static(u.path)
         except ApiError as e:                                  # explicit status (e.g. 404 unknown comp_id)

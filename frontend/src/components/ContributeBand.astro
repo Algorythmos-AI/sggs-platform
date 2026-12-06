@@ -25,7 +25,7 @@ const on = CONTRIBUTE_MODE !== "off";
         <p class="body-lg">{t("contributeBand.body")}</p>
       </div>
       <div class="give-act">
-        <a class="btn" href={L("/contribute")} data-astro-prefetch>{t("contributeBand.cta")}</a>
+        <a class="btn" href={L("/contribute")} data-astro-prefetch data-ev="contribute_click" data-ev-source="band">{t("contributeBand.cta")}</a>
         <p class="give-fine">{t("contributeBand.fine", { amount: fmtAud(lang, 5) })}</p>
       </div>
     </div>

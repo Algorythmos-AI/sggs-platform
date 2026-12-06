@@ -63,8 +63,8 @@
     "englishPrevails": "This translation is provided for convenience; the English version prevails. <link1>Read it in English</link1>."
   },
   "home": {
-    "title": "Gurbani Soul — Sri Guru Granth Sahib Ji, verbatim & offline",
-    "description": "Gurbani Soul is a quiet, exact companion to Sri Guru Granth Sahib Ji for iPhone and iPad — the complete Granth, verbatim and cited by Ang, fully offline, never AI-generated.",
+    "title": "Gurbani Soul — Sri Guru Granth Sahib Ji & today's Hukamnama",
+    "description": "Sri Guru Granth Sahib Ji verbatim and cited by Ang, today's Hukamnama from Sri Harmandir Sahib (Golden Temple), and a free Hukamnama API. Never AI-generated.",
     "hero": {
       "imageAlt": "Sri Harmandir Sahib at sunset — artistic rendering",
       "eyebrow": "For iPhone and iPad",
@@ -93,7 +93,11 @@
     },
     "hukamnama": {
       "link": "Today's Hukamnama · Sri Harmandir Sahib",
-      "developers": "For developers · Hukamnama API"
+      "developers": "For developers · Hukamnama API",
+      "latest": "Latest Hukamnama · Sri Harmandir Sahib",
+      "blurb": "Every morning from Sri Harmandir Sahib, Amritsar. Verbatim, cited by Ang.",
+      "read": "Read the Hukamnama",
+      "photoAlt": "Sri Harmandir Sahib at night"
     },
     "read": {
       "chapter": "Read",
@@ -243,6 +247,19 @@
       "comingSoon": "Coming soon to the App Store",
       "features": "See every feature",
       "fine": "Free · iPhone and iPad · no account"
+    },
+    "api": {
+      "eyebrow": "For developers, gurdwaras and Sikh organisations",
+      "title": "A free Hukamnama API",
+      "body": "Each day's Hukamnama from Sri Harmandir Sahib as JSON, every line verbatim and cited by Ang. Use it in your app, website or gurdwara screen, or embed it without code.",
+      "chipsLabel": "The API",
+      "chipNoKey": "No key",
+      "chipNoAccount": "No account",
+      "chipCors": "Open CORS",
+      "chipOpenapi": "OpenAPI 3.1",
+      "codeLabel": "Example request",
+      "docs": "Read the API docs",
+      "embed": "Embed it on your website"
     }
   },
   "features": {
@@ -466,7 +483,7 @@
     "integrityChecksReadThe": "<strong1>Integrity checks</strong1> read the bundled scripture database's size and modification date to decide whether its checksum needs re-verifying. This is why the app's privacy manifest declares the \"file timestamp\" and \"user defaults\" API reasons. Nothing is displayed or transmitted.",
     "diagnosticsIfTheApp": "<strong1>Diagnostics</strong1>: if the app ever crashes or hangs, iOS may hand it a diagnostic report. The app writes that report to its own local folder; it is never uploaded. You can see how many there are, share them via the system share sheet to a destination you choose, or delete them under More → About & credits → Integrity — nothing leaves the device unless you send it. Separately, Apple may share crash reports with us through App Store Connect <em1>only</em1> if you have enabled \"Share with App Developers\" in your iOS Privacy & Security → Analytics settings. Those reports are governed by Apple's privacy policy and contain no account or identity information.",
     "becauseTheAppCollects": "The app's App Store privacy label lists one item, <strong1>Device ID</strong1>: the notification token, collected only if you turn the Hukamnama notification on, used only to deliver it, not linked to you and never used for tracking.",
-    "theGurbaniSoulPages": "The Gurbani Soul pages (the home page, Features, The watch, Learn, Support, Contribute and this policy) count page views with <strong1>Vercel Web Analytics</strong1>, and only when served from gurbanisoul.com. It uses no cookies and does not follow you across other sites. It records the page, the referring site, and your country, browser, operating system and device type as anonymous totals; visitors are counted with a short-lived hash that is discarded after a day. We do not build profiles from it or share it.",
+    "theGurbaniSoulPages": "The Gurbani Soul pages (the home page, Features, The watch, Learn, the Hukamnama, Developers, Support, Contribute and this policy) count page views with <strong1>Vercel Web Analytics</strong1>, and only when served from gurbanisoul.com. It uses no cookies and does not follow you across other sites. It records the page, the referring site, and your country, browser, operating system and device type as anonymous totals; visitors are counted with a short-lived hash that is discarded after a day. We do not build profiles from it or share it.",
     "ifYouAskTo": "If you ask to be told when the app is on the App Store, the email address you type is sent to <strong1>Buttondown</strong1>, which sends that one email. Nothing else is sent with it, and you can unsubscribe from the email itself.",
     "locationIsUsedOn": "<strong1>Location</strong1> is used on this website only if you switch the Raag Clock to solar mode, to work out local sunrise and sunset. Switching the mode on asks for nothing: your browser asks your permission only when you press “Use my location”, or you can type coordinates in yourself. The position is rounded to two decimal places (about 1 km) and kept in your browser's local storage; it is never sent to us or anyone else, and “Forget location” removes it. Without a location, the clock stays on fixed hours.",
     "ifYouChooseTo": "If you choose to contribute on <link1>gurbanisoul.com/contribute</link1>, you leave this site for a checkout page run by <strong1>Stripe</strong1>, which processes the payment under its own <link2>privacy policy</link2>. Our pages load no Stripe code before you click. We never see or store your card details. Stripe gives us your email address, name, the amount and the date, which we use only for receipts, refunds and our business records (kept as long as Australian tax law requires) and never share or use for marketing.",
@@ -499,7 +516,8 @@
     "yourDataYourControl2": "Your data, your control",
     "changes2": "Changes",
     "contact2": "Contact",
-    "theGurbaniSoulApp": "The Gurbani Soul app collects nothing about you: no accounts, no analytics. Only the optional Hukamnama notification sends a device token. Exactly what stays on your device, and what this website does."
+    "theGurbaniSoulApp": "The Gurbani Soul app collects nothing about you: no accounts, no analytics. Only the optional Hukamnama notification sends a device token. Exactly what stays on your device, and what this website does.",
+    "namedClicks": "On the same pages it also counts a few named clicks, as anonymous totals: opening today's Hukamnama or the API from the home page, choosing to contribute, and coming back from a completed contribution. Nothing you type, and nothing about you, is sent with them."
   },
   "contributeTiers": {
     "once": "{amount}",
@@ -666,8 +684,8 @@
     "h1Dated": "Hukamnama, {date}",
     "date": "{d} {month} {y}",
     "dateFirst": "{d} {month} {y}",
-    "description": "The Hukamnama from Sri Harmandir Sahib (Golden Temple), Amritsar, for {date}: Sri Guru Granth Sahib Ji, Ang {ang}. Verbatim Gurmukhi with transliteration.",
-    "descriptionNone": "The daily Hukamnama from Sri Harmandir Sahib (Golden Temple), Amritsar: verbatim Gurmukhi from Sri Guru Granth Sahib Ji, cited by Ang.",
+    "description": "The Hukamnama from Sri Harmandir Sahib (Golden Temple, Darbar Sahib), Amritsar, for {date}: Sri Guru Granth Sahib Ji, Ang {ang}. Verbatim Gurmukhi with transliteration.",
+    "descriptionNone": "The daily Hukamnama from Sri Harmandir Sahib (Golden Temple, Darbar Sahib), Amritsar: verbatim Gurmukhi from Sri Guru Granth Sahib Ji, cited by Ang.",
     "statusBefore": "The Hukamnama for {date} appears here after about 05:30 in the morning, Amritsar time. The most recent one is below.",
     "statusNotToday": "No Hukamnama has appeared here for {date}. The most recent one is below.",
     "statusNone": "No Hukamnama is available here yet for {date}.",
@@ -693,7 +711,8 @@
     "shareWhatsApp": "Share on WhatsApp",
     "shareCopy": "Copy the shabad",
     "shareCopied": "Copied",
-    "shareHeading": "Hukamnama · Sri Harmandir Sahib, Amritsar · {date}"
+    "shareHeading": "Hukamnama · Sri Harmandir Sahib, Amritsar · {date}",
+    "contribute": "Free, ad-free and private — kept that way by the sangat."
   },
   "developers": {
     "metaTitle": "Hukamnama API for developers · Gurbani Soul",
@@ -751,7 +770,9 @@
     "t2": "Credit the Hukamnama as shown above, with the link.",
     "t3": "Do not alter the Gurmukhi, and do not present it as official or as coming from SGPC.",
     "t4": "The API is provided as it is, without warranty. Use that harms the service may be limited or blocked.",
-    "contact": "Questions, or building something for a Gurdwara? Write to <link1>{email}</link1>."
+    "contact": "Questions, or building something for a Gurdwara? Write to <link1>{email}</link1>.",
+    "openapi": "The whole API is described in <link1>OpenAPI 3.1</link1>, for code generators and API tools such as Postman.",
+    "contribute": "The API is free for everyone, kept free by the sangat."
   },
   "learnArticle": {
     "updated": "· updated {date}",
