@@ -3,6 +3,16 @@
 The format below (newest first) follows [Keep a Changelog](https://keepachangelog.com);
 entries prior to v1.1.0 are the project's original prose style and are preserved verbatim.
 
+## [1.7.10] — 2026-12-07
+
+The release that lets the Hukamnama service publish a day on its own when SGPC's page differs from the Granth by a vowel sign. No scripture, corpus or dataset change.
+
+### Changed
+- **Hukamnama: one-matra source variants publish from the corpus** (#498): a day that hs.sgpc.net prints with one or two vowel-sign differences (6 Dec 2026: ਐਸੇ for ਐਸੈ) used to wait for the owner's manual approval. It now publishes when the page has the same word count, at most 2 words differ (1 under 40 words, none under 20), each only in a vowel sign, exactly one shabad comes that close in the Ang window, and the usual composition-end and heading rules hold. Only the verbatim corpus lines are served; the day is recorded as `auto-variant` with every differing word in its reason, and the owner gets a `published_variant` alert. The sgpc.net check still runs. Push and the public `/v1` API are unchanged.
+- **Wiki:** sibling docs pins bumped (#494, #497).
+
+### Data
+
 ## [1.7.9] — 2026-12-06
 
 The release that puts today's Hukamnama and the free Hukamnama API on the home page's first screen, improves search basics, and adds gentle contribution asks. No scripture, corpus or dataset change.
