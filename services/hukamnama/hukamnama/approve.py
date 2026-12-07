@@ -1,6 +1,7 @@
 """One-tap approve from the phone alert, for a day the sgpc.net veto held.
 
-When the veto holds a day, hs.sgpc.net's page has already resolved to an exact run of corpus lines;
+When the veto holds a day, hs.sgpc.net's page has already resolved to one run of corpus lines (exactly,
+or by the vowel-sign variant tier, ``corpus.resolve_variant``);
 only the second source disagreed (on 13, 20 and 21 Nov 2026 because of how sgpc.net wrote the
 weekday). The engine stores that run with the hold (``Store.set_held_range``) and the alert carries
 a signed approve request for exactly that run. Nothing else can be approved this way: never a

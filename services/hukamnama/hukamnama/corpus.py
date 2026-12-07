@@ -1,11 +1,12 @@
-"""The fidelity gate: map a source candidate onto corpus lines, exactly or not at all.
+"""The fidelity gate: map a source candidate onto corpus lines, exactly, by the narrow variant tier, or not at all.
 
 A match means the candidate's verse words equal, word for word under the locate key, a run of
 consecutive corpus lines that ends on a line boundary. It starts on a verse, or on a printed
 label line (ਸਲੋਕ ਮਃ ੪ ॥, ਪਉੜੀ ॥) when the source prints the label among the verses.
 The served range then gains the shabad's printed heading run from the corpus, when it opens one.
-There is no fuzzy tier: anything less than exact is ``NoMatch``, and the engine holds the day for
-the owner. The served text is the corpus lines themselves, hashed so the phone can prove it holds
+Anything less than exact is ``NoMatch``. One narrow tier follows it (``resolve_variant``): a page that
+equals one corpus run but for one or two vowel signs, unambiguously; anything else the engine holds
+for the owner. The served text is the corpus lines themselves, hashed so the phone can prove it holds
 the same bytes (``range_sha256``) from the same corpus (``scripture_sha256``).
 """
 from __future__ import annotations
@@ -155,38 +156,60 @@ def resolution_for_range(con: sqlite3.Connection, first: int, last: int) -> Reso
                       heading_included=rng[0].is_header, rahao_gurmukhi=rahao_block(rng))
 
 
+def _window(con: sqlite3.Connection, cand: Candidate) -> tuple[list[Line], list[list[str]]]:
+    window = _lines(con, "WHERE ang BETWEEN ? AND ? ORDER BY id",
+                    (cand.ang - ANG_SLACK_BEFORE, cand.ang + ANG_SLACK_AFTER + SPAN_AFTER))
+    return window, [words(x.gurmukhi) for x in window]
+
+
+def _run(window: list[Line], lw: list[list[str]], i: int, n: int) -> tuple[int, list[str], list[int]]:
+    """Whole consecutive lines from ``i`` until at least ``n`` words: (last index, words, each word's line id).
+    Never bridges an id gap."""
+    acc: list[str] = []
+    ids: list[int] = []
+    j = i
+    while j < len(window) and len(acc) < n:
+        if j > i and window[j].id != window[j - 1].id + 1:
+            break                                        # never bridge an id gap
+        acc.extend(lw[j])
+        ids.extend([window[j].id] * len(lw[j]))
+        j += 1
+    return j - 1, acc, ids
+
+
+def _in_ang_slack(cand: Candidate, line: Line) -> bool:
+    return cand.ang - ANG_SLACK_BEFORE <= line.ang <= cand.ang + ANG_SLACK_AFTER
+
+
 def resolve(con: sqlite3.Connection, cand: Candidate) -> Resolution | NoMatch:
     target = list(cand.body_words)
     if not target:
         return NoMatch("candidate has no verse words")
-    window = _lines(con, "WHERE ang BETWEEN ? AND ? ORDER BY id",
-                    (cand.ang - ANG_SLACK_BEFORE, cand.ang + ANG_SLACK_AFTER + SPAN_AFTER))
-    lw = [words(x.gurmukhi) for x in window]
+    window, lw = _window(con, cand)
     matches: list[tuple[int, int]] = []
     for i, start in enumerate(window):
-        if not (cand.ang - ANG_SLACK_BEFORE <= start.ang <= cand.ang + ANG_SLACK_AFTER):
+        if not _in_ang_slack(cand, start):
             continue
         if not lw[i] or lw[i][0] != target[0]:
             continue
         # A run may open on a printed label line when the source prints it inside the verses: a
         # Vaar unit on hs.sgpc.net reads ਸਲੋਕ ਮਃ ੪ ॥ … ਮਃ ੩ ॥ … ਪਉੜੀ ॥ … (19 Nov 2026, Ang 849),
         # and the corpus files each label as a heading line. Every word still has to match.
-        acc: list[str] = []
-        j = i
-        while j < len(window) and len(acc) < len(target):
-            if j > i and window[j].id != window[j - 1].id + 1:
-                break                                    # never bridge an id gap
-            acc.extend(lw[j])
-            j += 1
+        j, acc, _ = _run(window, lw, i, len(target))
         if acc == target:
-            matches.append((i, j - 1))
+            matches.append((i, j))
     if not matches:
         reason = f"no exact run of corpus lines near Ang {cand.ang} equals the source verses"
         near = _nearest(cand, window, lw, target)
         return NoMatch(f"{reason}; {near.describe(len(target))}" if near else reason, near)
     if len(matches) > 1:
         return NoMatch(f"{len(matches)} exact runs match (ambiguous)")
-    i, j = matches[0]
+    return _served(con, cand, window, *matches[0])
+
+
+def _served(con: sqlite3.Connection, cand: Candidate, window: list[Line], i: int, j: int) -> Resolution | NoMatch:
+    """The served record for the matched run ``window[i..j]``: it must end a composition, and it
+    gains the shabad's printed heading run from the corpus. Shared by the exact and variant tiers."""
     last = window[j]
     nxt = _lines(con, "WHERE id = ?", (last.id + 1,))
     if nxt and not (nxt[0].is_header or nxt[0].comp_id != last.comp_id or closes_shabad(last.gurmukhi)):
@@ -201,6 +224,80 @@ def resolve(con: sqlite3.Connection, cand: Candidate) -> Resolution | NoMatch:
             and words(window[i - 1].gurmukhi, keep_numbers=True) == words(cand.title, keep_numbers=True):
         first = window[i - 1].id      # a heading filed under another composition id, named by the source
     return resolution_for_range(con, first, window[j].id)
+
+
+# -- the variant tier (C1, approved by the owner 2026-12-07) ------------------------------------
+# SGPC's page sometimes differs from the printed Granth by a vowel sign: ਐਸੇ for ਐਸੈ (6 Dec 2026,
+# Ang 722), ਨਾਨਕੁ for ਨਾਨਕ (10 Nov 2026, Ang 678). The page is still only a locator: what is served
+# is the corpus run, never SGPC's spelling. Every rule below must hold, or the day is held as before.
+VOWEL_SIGNS = frozenset("\u0a3e\u0a3f\u0a40\u0a41\u0a42\u0a47\u0a48\u0a4b\u0a4c")  # ਾ ਿ ੀ ੁ ੂ ੇ ੈ ੋ ੌ
+VARIANT_MIN_WORDS = 20          # a shorter page never takes the variant tier
+VARIANT_TWO_FROM = 40           # 2 differing words from this many page words, else 1
+VARIANT_MAX_DIFFS = 2
+
+
+def matra_skeleton(w: str) -> str:
+    """``w`` without the nine vowel signs. Deliberately narrower than the website's search skeleton:
+    virama (ਪ੍ਰ ≠ ਪਰ), nukta, tippi, bindi, addak, udaat and independent vowels all stay."""
+    return "".join(c for c in w if c not in VOWEL_SIGNS)
+
+
+@dataclass(frozen=True)
+class Variant:
+    """A page that equals one corpus run except for a few vowel signs. ``resolution`` is the corpus
+    run as served (heading included, like any day); ``diffs`` is (word index, source word, corpus
+    word, corpus line id) — the audit trail, for the owner only."""
+    resolution: Resolution
+    diffs: tuple[tuple[int, str, str, int], ...]
+    total: int
+
+    def reason(self) -> str:
+        words_ = "; ".join(f"word {k + 1}/{self.total} {a} (source) vs {b} (corpus), line {lid}"
+                           for k, a, b, lid in self.diffs)
+        return f"SGPC page variant, published from the corpus: {words_}"
+
+
+def resolve_variant(con: sqlite3.Connection, cand: Candidate) -> Variant | NoMatch:
+    """The variant tier, used only for a page ``resolve`` cannot match exactly. Publishes when:
+
+    1. a run of whole consecutive corpus lines starting on a verse in the Ang window has exactly
+       the page's word count;
+    2. at most 2 words differ (1 when the page has fewer than 40 words; never under 20 words);
+    3. each differing pair is identical once the nine vowel signs are removed;
+    4. exactly one run of that word count in the window comes within ``NEAR_MAX_DIFFS`` words of
+       the page (any kind of difference), and it is that run;
+    5. it ends a composition and gains its printed heading run, exactly as an exact match does.
+    The timing and the sgpc.net veto (rule 6) are the engine's.
+    """
+    target = list(cand.body_words)
+    n = len(target)
+    if n < VARIANT_MIN_WORDS:
+        return NoMatch(f"variant tier: page has {n} words (< {VARIANT_MIN_WORDS})")
+    allowed = VARIANT_MAX_DIFFS if n >= VARIANT_TWO_FROM else 1
+    window, lw = _window(con, cand)
+    close: list[tuple[int, int, tuple]] = []
+    for i, start in enumerate(window):
+        if not lw[i] or not _in_ang_slack(cand, start):
+            continue
+        j, acc, ids = _run(window, lw, i, n)
+        if len(acc) != n:
+            continue
+        diffs = tuple((k, a, b, ids[k]) for k, (a, b) in enumerate(zip(target, acc)) if a != b)
+        if len(diffs) <= NEAR_MAX_DIFFS:
+            close.append((i, j, diffs))
+    if len(close) != 1:
+        return NoMatch(f"variant tier: {len(close)} runs within {NEAR_MAX_DIFFS} words (need exactly 1)")
+    i, j, diffs = close[0]
+    if window[i].is_header:
+        return NoMatch("variant tier: the nearest run starts on a heading line")
+    if not 0 < len(diffs) <= allowed:
+        return NoMatch(f"variant tier: {len(diffs)} differing words (allowed {allowed} for {n} words)")
+    if any(matra_skeleton(a) != matra_skeleton(b) for _, a, b, _ in diffs):
+        return NoMatch("variant tier: a differing word differs beyond vowel signs")
+    served = _served(con, cand, window, i, j)
+    if isinstance(served, NoMatch):
+        return NoMatch(f"variant tier: {served.reason}")
+    return Variant(served, diffs, n)
 
 
 HEADING_RUN_MAX = 4     # the longest printed heading run: raag/title, ghar, ੴ invocation, a label

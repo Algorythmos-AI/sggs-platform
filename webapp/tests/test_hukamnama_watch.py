@@ -53,6 +53,11 @@ class DeadmanTests(unittest.TestCase):
         out = w.problems(h, utc(1, 0))
         self.assertEqual(out, ["service alert hs_layout_changed: structure a -> b"])
 
+    def test_a_variant_publish_opens_no_issue(self):
+        """C1: published_variant is the owner's phone alert only; the day is published."""
+        h = health(alerts_today=[{"kind": "published_variant", "detail": "Ang 722, lines 31072-31092: …"}])
+        self.assertEqual(w.problems(h, utc(1, 0)), [])
+
     def test_not_ok(self):
         self.assertIn("/health reports ok=false", w.problems(health(ok=False), utc(1, 0)))
 

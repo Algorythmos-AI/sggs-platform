@@ -7,7 +7,7 @@ from hukamnama.corpus import open_ro, scripture_sha256
 from hukamnama.engine import Engine
 from hukamnama.sources import HS_URL, MUKHWAK_URL
 from hukamnama.store import Store
-from tests.helpers import DB, FakeFetcher, fixture, home_2026_11_29, needs_db, utc
+from tests.helpers import DB, FakeFetcher, fixture, home_2026_11_29, home_2026_12_06, needs_db, utc
 
 HS = fixture("hs-2026-11-09.html")
 HOME = fixture("sgpc-home-2026-11-09.html")
@@ -105,8 +105,18 @@ class EngineTests(unittest.TestCase):
         self.assertIn("held_no_match", self.alerts)
         self.assertEqual(self.store.decision(DAY)["status"], "held")
 
-    def test_hold_alert_names_the_nearest_run(self):
+    def test_10_nov_now_publishes_the_corpus_shabad_by_the_variant_tier(self):
         self.fetch.pages[HS_URL] = fixture("hs-2026-11-10.html")
+        self.fetch.pages[MUKHWAK_URL] = None
+        acts = [self.engine.tick(utc(2026, 11, 10, 0, 0) + timedelta(minutes=m)).action for m in range(8)]
+        self.assertIn("published", acts)
+        d = self.store.decision(date(2026, 11, 10))
+        self.assertEqual((d["decided_by"], d["resolution"]["first_line_id"], d["resolution"]["last_line_id"]),
+                         ("auto-variant", 29432, 29442))
+
+    def test_hold_alert_names_the_nearest_run(self):
+        # 10 Nov with SGPC's ਨਾਨਕੁ made a tippi difference instead: beyond vowel signs, so held
+        self.fetch.pages[HS_URL] = fixture("hs-2026-11-10.html").replace("ਨਾਨਕੁ ਸਚੁ", "ਨਾਨੰਕ ਸਚੁ")
         self.fetch.pages[MUKHWAK_URL] = None
         acts = [self.engine.tick(utc(2026, 11, 10, 0, 0) + timedelta(minutes=m)).action for m in range(8)]
         self.assertIn("held", acts)
@@ -223,9 +233,110 @@ class LegacySihariMorningTests(unittest.TestCase):
         self.assertIn("held_veto", self.alerts)
         self.assertIsNone(self.store.decision(DAY_29)["resolution"])
 
+    def test_the_page_archived_that_morning_publishes(self):
+        """The bytes the production poller archived at 00:18 UTC on 29 Nov (not a rebuild)."""
+        self.fetch.pages[HS_URL] = fixture("hs-2026-11-29-archived.html")
+        self.assertEqual(self.run_minutes(3)[-1], "published")
+        r = self.store.decision(DAY_29)["resolution"]
+        self.assertEqual(r["range_sha256"], "fc44acef3e13bb57b19e94d75a6ce5da89c4d9db2a8c0ae9405c7f5aa81b21e4")
+
     def test_other_latin_residue_still_never_publishes(self):
         self.fetch.pages[HS_URL] = HS_29.replace("ਸੰiਙਆ", "ਸੰIਙਆ")
         acts = self.run_minutes(10)
         self.assertNotIn("published", acts)
         self.assertIsNone(self.store.decision(DAY_29))
         self.assertIn("hs_parse_failing", self.alerts)
+
+
+HS_6 = fixture("hs-2026-12-06.html")          # hs.sgpc.net as archived at 00:15 UTC: ਐਸੇ for the corpus's ਐਸੈ
+DAY_6 = date(2026, 12, 6)
+T6 = utc(2026, 12, 6, 0, 15)                   # 05:45 IST
+# the range the owner approved by hand that day (Resolution.key(): first-last-range_sha256)
+DEC6_RANGE = "-".join(["31072", "31092", "2cf112af6896716941786e4b91ae2f61494a97199da27c436ed6ccc37e62fc60"])
+
+
+@needs_db
+class VariantMorningTests(unittest.TestCase):
+    """C1 (owner's rule, 2026-12-07): 6 Dec 2026 was held all morning for one vowel sign. Replayed:
+    the corpus run publishes as ``auto-variant`` at the minute it would have been held, after the
+    sgpc.net veto, with an alert naming the word; every near miss is held as before."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.con = open_ro(DB)
+        cls.fp = scripture_sha256(cls.con)
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = Store(f"{self.tmp.name}/state.sqlite")
+        self.alerts, self.approves, self.details = [], [], []
+        self.fetch = FakeFetcher({HS_URL: HS_6, MUKHWAK_URL: home_2026_12_06()})
+
+        def hook(d, k, x, approve=None):
+            self.alerts.append(k), self.approves.append(approve), self.details.append(x)
+        self.engine = Engine(self.store, self.con, self.fp, self.fetch, alert_hook=hook)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_minutes(self, minutes, start=T6):
+        return [self.engine.tick(start + timedelta(minutes=m)).action for m in range(minutes)]
+
+    def test_publishes_the_corpus_range_when_it_would_have_been_held(self):
+        acts = self.run_minutes(7)
+        self.assertEqual(acts[:5], ["waiting"] * 5)                 # 3 polls over 5 minutes, as a hold
+        self.assertEqual(acts[5], "published")
+        d = self.store.decision(DAY_6)
+        r = d["resolution"]
+        self.assertEqual((d["status"], d["decided_by"]), ("published", "auto-variant"))
+        self.assertEqual("{first_line_id}-{last_line_id}-{range_sha256}".format(**r), DEC6_RANGE)
+        self.assertEqual(d["reason"], "SGPC page variant, published from the corpus: "
+                                      "word 150/165 ਐਸੇ (source) vs ਐਸੈ (corpus), line 31091")
+        self.assertEqual(self.alerts, ["published_variant"])
+        self.assertIn("Ang 722, lines 31072-31092", self.details[0])
+        self.assertIn("ਐਸੇ (source) vs ਐਸੈ (corpus)", self.details[0])
+        self.assertNotIn("held_no_match", self.alerts)
+
+    def test_publishes_without_the_marquee_too(self):
+        self.fetch.pages[MUKHWAK_URL] = None                         # sgpc.net down: not waited for, as today
+        self.assertIn("published", self.run_minutes(7))
+        self.assertEqual(self.store.decision(DAY_6)["decided_by"], "auto-variant")
+
+    def test_the_veto_still_holds_it_with_the_variant_range_to_approve(self):
+        self.fetch.pages[MUKHWAK_URL] = home_2026_12_06().replace("(ਅੰਗ: ੭੨੨)", "(ਅੰਗ: ੭੦੦)")
+        acts = self.run_minutes(7)
+        self.assertEqual(acts[5], "held")
+        self.assertEqual(self.alerts, ["held_veto"])
+        self.assertEqual((self.approves[0]["first_line_id"], self.approves[0]["last_line_id"]), (31072, 31092))
+        d = self.store.decision(DAY_6)
+        self.assertEqual((d["status"], d["resolution"]), ("held", None))
+        self.assertIn("ਐਸੇ (source) vs ਐਸੈ (corpus)", d["reason"])
+
+    def test_a_consonant_change_is_held_as_before(self):
+        self.fetch.pages[HS_URL] = HS_6.replace("ਐਸੇ ਰੰਗਿ", "ਐਮੇ ਰੰਗਿ")
+        acts = self.run_minutes(7)
+        self.assertEqual(acts[5], "held")
+        self.assertEqual(self.alerts, ["held_no_match"])
+        self.assertIn("nearest run lines 31073-31092", self.details[0])
+        self.assertIsNone(self.store.decision(DAY_6)["resolution"])
+
+    def test_a_page_sgpc_fixes_in_time_takes_the_exact_path(self):
+        self.run_minutes(3)
+        self.fetch.pages[HS_URL] = HS_6.replace("ਐਸੇ ਰੰਗਿ", "ਐਸੈ ਰੰਗਿ")
+        acts = self.run_minutes(4, start=T6 + timedelta(minutes=3))
+        self.assertIn("published", acts)
+        d = self.store.decision(DAY_6)
+        self.assertEqual((d["decided_by"], d["reason"]), ("auto", None))
+        self.assertEqual("{first_line_id}-{last_line_id}-{range_sha256}".format(**d["resolution"]), DEC6_RANGE)
+        self.assertEqual(self.alerts, [])
+
+    def test_the_watch_after_publishing_sees_no_change_on_the_same_page(self):
+        self.run_minutes(60)
+        self.assertEqual(self.alerts, ["published_variant"])
+        self.assertGreater(len(self.store.observations(DAY_6, "hs")), 6)     # the watch did read the page
+
+    def test_the_watch_still_alerts_when_the_page_changes(self):
+        self.run_minutes(7)
+        self.fetch.pages[HS_URL] = HS_6.replace("ਐਸੇ ਰੰਗਿ", "ਐਮੇ ਰੰਗਿ")
+        self.run_minutes(30, start=T6 + timedelta(minutes=7))
+        self.assertIn("changed_after_publish", self.alerts)
