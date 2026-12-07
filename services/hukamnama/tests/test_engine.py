@@ -251,7 +251,8 @@ class LegacySihariMorningTests(unittest.TestCase):
 HS_6 = fixture("hs-2026-12-06.html")          # hs.sgpc.net as archived at 00:15 UTC: ਐਸੇ for the corpus's ਐਸੈ
 DAY_6 = date(2026, 12, 6)
 T6 = utc(2026, 12, 6, 0, 15)                   # 05:45 IST
-DEC6_KEY = "31072-31092-2cf112af6896716941786e4b91ae2f61494a97199da27c436ed6ccc37e62fc60"
+# the range the owner approved by hand that day (Resolution.key(): first-last-range_sha256)
+DEC6_RANGE = "-".join(["31072", "31092", "2cf112af6896716941786e4b91ae2f61494a97199da27c436ed6ccc37e62fc60"])
 
 
 @needs_db
@@ -288,7 +289,7 @@ class VariantMorningTests(unittest.TestCase):
         d = self.store.decision(DAY_6)
         r = d["resolution"]
         self.assertEqual((d["status"], d["decided_by"]), ("published", "auto-variant"))
-        self.assertEqual("{first_line_id}-{last_line_id}-{range_sha256}".format(**r), DEC6_KEY)
+        self.assertEqual("{first_line_id}-{last_line_id}-{range_sha256}".format(**r), DEC6_RANGE)
         self.assertEqual(d["reason"], "SGPC page variant, published from the corpus: "
                                       "word 150/165 ਐਸੇ (source) vs ਐਸੈ (corpus), line 31091")
         self.assertEqual(self.alerts, ["published_variant"])
@@ -326,7 +327,7 @@ class VariantMorningTests(unittest.TestCase):
         self.assertIn("published", acts)
         d = self.store.decision(DAY_6)
         self.assertEqual((d["decided_by"], d["reason"]), ("auto", None))
-        self.assertEqual("{first_line_id}-{last_line_id}-{range_sha256}".format(**d["resolution"]), DEC6_KEY)
+        self.assertEqual("{first_line_id}-{last_line_id}-{range_sha256}".format(**d["resolution"]), DEC6_RANGE)
         self.assertEqual(self.alerts, [])
 
     def test_the_watch_after_publishing_sees_no_change_on_the_same_page(self):
