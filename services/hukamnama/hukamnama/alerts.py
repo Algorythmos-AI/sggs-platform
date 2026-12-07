@@ -41,7 +41,7 @@ RUNBOOK = ("https://github.com/Algorythmos-AI/sggs-platform/blob/integration/"
 
 # ntfy priorities: 5 urgent (long vibration, through the lock screen), 4 high, 3 default.
 URGENT = {"held_no_match", "held_veto", "not_published", "push_breaker", "push_auth_failed", "deadman", "peer_down"}
-HIGH = {"late", "changed_after_publish", "veto_after_publish", "push_payload_too_large", "device_flood",
+HIGH = {"late", "published_variant", "changed_after_publish", "veto_after_publish", "push_payload_too_large", "device_flood",
         "hs_parse_failing", "hs_layout_changed", "mukhwak_parse_failing", "mukhwak_layout_changed"}
 
 HEADLINES = {
@@ -49,6 +49,7 @@ HEADLINES = {
     "held_veto": "held: sgpc.net disagrees with hs.sgpc.net",
     "not_published": "nothing published today",
     "late": "not published yet",
+    "published_variant": "published with an SGPC spelling variant",
     "push_breaker": "push stopped (circuit breaker)",
     "push_auth_failed": "push stopped: APNs refused the key",
     "push_payload_too_large": "push stopped: payload too large",
@@ -66,6 +67,9 @@ TODO = {
     "held_veto": "Readers see 'Delayed today' and get no push until you act. Compare hs.sgpc.net and "
                  "sgpc.net by hand; if hs is right: render ssh → python -m hukamnama approve {day} …",
     "not_published": "The window has closed with nothing published. Read /health and the runbook.",
+    "published_variant": "Readers already have the corpus text (SGPC's spelling is never served). If the range "
+                         "is wrong: render ssh → python -m hukamnama correct {day} --first-line … --last-line … "
+                         "--by <you> --reason \"…\".",
     "late": "Not resolved by 07:00 IST. Usually SGPC is late; if a hold follows, act on that.",
     "push_breaker": "No device was deleted. Read the run in /health, then python -m hukamnama resend {day}.",
     "push_auth_failed": "Check the APNs key in Render (Secret Files) and HUKAMNAMA_APNS_KEY_ID.",
