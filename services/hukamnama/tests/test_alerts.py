@@ -55,6 +55,15 @@ class AlertTests(unittest.TestCase):
         self.assertEqual(message("s", "2026-11-14", "something_new", "x")["priority"], 3)
         self.assertEqual(message("s", "not-a-date", "late", "x")["title"], "Hukamnama (s) not-a-date: not published yet")
 
+    def test_published_variant_says_what_to_do(self):
+        m = message("production", "2026-12-06", "published_variant",
+                    "Ang 722, lines 31072-31092: SGPC page variant, published from the corpus: "
+                    "word 150/165 ਐਸੇ (source) vs ਐਸੈ (corpus), line 31091")
+        self.assertEqual(m["priority"], 4)
+        self.assertIn("published with an SGPC spelling variant", m["title"])
+        self.assertIn("ਐਸੇ (source) vs ਐਸੈ (corpus)", m["message"])
+        self.assertIn("correct 2026-12-06", m["message"])
+
     def test_post_is_one_json_request_to_the_server_with_the_topic_inside(self):
         seen = []
 

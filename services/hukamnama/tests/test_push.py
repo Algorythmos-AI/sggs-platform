@@ -125,6 +125,20 @@ class PushTests(unittest.TestCase):
         self.assertIn(TOK[2], later)
         self.assertIsNone(due_tokens(self.store, PUB + timedelta(days=3)))   # never an old day
 
+    def test_a_variant_day_pushes_exactly_like_an_auto_day(self):
+        """C1: push keys on the published decision only. ``decided_by``/``reason`` (which name SGPC's
+        spelling) never reach the payload."""
+        self.publish()
+        auto = payload(self.store.decision(DAY))
+        other = Store(f"{self.tmp.name}/variant.sqlite")
+        other.publish(DAY, resolution_for_range(self.con, 29226, 29236), self.fp, PUB, "auto-variant",
+                      reason="SGPC page variant, published from the corpus: word 1/80 ਜ਼ਜ਼ਜ਼ (source) vs ਜ (corpus)")
+        self.assertEqual(payload(other.decision(DAY)), auto)
+        self.assertNotIn("ਜ਼ਜ਼ਜ਼", json.dumps(payload(other.decision(DAY)), ensure_ascii=False))
+        self.store = other
+        self.register([TOK[0]])
+        self.assertEqual(due_tokens(other, PUB + timedelta(minutes=1)), (DAY, [TOK[0]]))
+
     def test_held_day_sends_nothing(self):
         self.store.hold(DAY, PUB, "auto", "no match")
         self.register(TOK[:3])

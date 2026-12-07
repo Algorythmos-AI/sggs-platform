@@ -101,8 +101,12 @@ gets an old day's notification.
 
 ## A held day
 
-`held_no_match` (the page does not equal any corpus run) or `held_veto` (sgpc.net shows a different
-Ang).
+`held_no_match` (the page does not equal any corpus run, and is not a one-or-two vowel-sign variant
+of exactly one run) or `held_veto` (sgpc.net shows a different Ang).
+
+A page that differs from one corpus run only by a vowel sign or two is no longer held: it is
+published from the corpus as `auto-variant` with a `published_variant` alert naming each word
+(source vs corpus). Read the range against the Granth; if it is wrong, `correct` it (see below).
 
 1. Open hs.sgpc.net and the sgpc.net marquee and note the Ang and the opening words.
 2. Find the shabad in the corpus by that Ang (the Knowledge Base reader, or `/api/ang/<N>`, which

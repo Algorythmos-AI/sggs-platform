@@ -2,7 +2,8 @@ import itertools
 import unittest
 from datetime import date
 
-from hukamnama.corpus import (RAHAO_MAX_LINES, _lines, closes_shabad, heading_run_start, NoMatch, Resolution, agrees, disagreement, lines_in_range, open_ro, rahao_block,
+from hukamnama import corpus as corpus_mod
+from hukamnama.corpus import (RAHAO_MAX_LINES, Variant, matra_skeleton, resolve_variant, _lines, closes_shabad, heading_run_start, NoMatch, Resolution, agrees, disagreement, lines_in_range, open_ro, rahao_block,
                               range_sha256, resolution_for_range, resolve, scripture_sha256)
 from hukamnama.locate import words
 from hukamnama.sources import Candidate, parse_hs, parse_mukhwak
@@ -351,6 +352,139 @@ class NoDbNotice(unittest.TestCase):
     def test_db_missing(self):
         self.skipTest("resolver tests need the scripture DB")
 
+
+
+DEC6 = (31072, 31092, "2cf112af6896716941786e4b91ae2f61494a97199da27c436ed6ccc37e62fc60")   # as the owner approved it
+NOV10 = (29432, 29442, "aa4d4bc0de1f8bd080b64072a8709244bace90f16ffc8f583a5e47ee99893214")
+TODI_NAMDEV = (30961, 30966)      # Ang 718, a whole 30-word shabad (heading 30959-30960)
+
+
+def with_words(c: Candidate, changes: dict[int, str] | None = None, *, ang: int | None = None,
+               body: list[str] | None = None) -> Candidate:
+    b = list(c.body_words) if body is None else body
+    for k, w in (changes or {}).items():
+        b[k] = w
+    return Candidate("hs", c.amritsar_date, c.ang if ang is None else ang, c.title, tuple(b), "test")
+
+
+@needs_db
+class VariantTierTests(unittest.TestCase):
+    """C1 (owner's rule, 2026-12-07): a page that differs from one corpus run only in one or two
+    vowel signs publishes the corpus run. Every near miss stays held."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.con = open_ro(DB)
+        cls.dec6 = parse_hs(fixture("hs-2026-12-06.html"))      # hs.sgpc.net as archived, 00:15 UTC
+        cls.nov10 = parse_hs(fixture("hs-2026-11-10.html"))
+
+    def held(self, c, why):
+        r = resolve_variant(self.con, c)
+        self.assertIsInstance(r, NoMatch)
+        self.assertIn(why, r.reason)
+        return r
+
+    def test_the_skeleton_drops_only_the_nine_vowel_signs(self):
+        self.assertEqual(matra_skeleton("ਐਸੇ"), matra_skeleton("ਐਸੈ"))
+        self.assertEqual(matra_skeleton("ਨਾਨਕੁ"), matra_skeleton("ਨਾਨਕ"))
+        for a, b in (("ਪ੍ਰਭ", "ਪਰਭ"), ("ਸੰਗ", "ਸਗ"), ("ਸਂਗ", "ਸਗ"), ("ਸੱਚ", "ਸਚ"), ("ਖ਼ਸਮ", "ਖਸਮ"),
+                     ("ਐਸੇ", "ਏਸੇ"), ("ਐਸੇ", "ਐਮੇ")):
+            self.assertNotEqual(matra_skeleton(a), matra_skeleton(b), (a, b))
+
+    def test_6_dec_publishes_exactly_the_range_the_owner_approved(self):
+        self.assertIsInstance(resolve(self.con, self.dec6), NoMatch)          # the exact tier still says no
+        v = resolve_variant(self.con, self.dec6)
+        self.assertIsInstance(v, Variant)
+        r = v.resolution
+        self.assertEqual((r.first_line_id, r.last_line_id, r.range_sha256), DEC6)   # heading ਤਿਲੰਗ ਮਃ ੧ ॥ included
+        self.assertTrue(r.heading_included)
+        self.assertEqual(v.reason(), "SGPC page variant, published from the corpus: "
+                                     "word 150/165 ਐਸੇ (source) vs ਐਸੈ (corpus), line 31091")
+        served = "\n".join(x.gurmukhi for x in lines_in_range(self.con, r.first_line_id, r.last_line_id))
+        self.assertIn("ਐਸੈ ਰੰਗਿ", served)
+        self.assertNotIn("ਐਸੇ", served)                                         # SGPC's spelling is never served
+
+    def test_10_nov_publishes_the_corpus_shabad_with_its_heading(self):
+        v = resolve_variant(self.con, self.nov10)
+        self.assertIsInstance(v, Variant)
+        r = v.resolution
+        self.assertEqual((r.first_line_id, r.last_line_id, r.range_sha256), NOV10)
+        self.assertEqual(v.diffs, ((78, "ਨਾਨਕੁ", "ਨਾਨਕ", 29442),))
+
+    def test_an_exact_page_never_takes_the_variant_tier(self):
+        self.held(parse_hs(fixture("hs-2026-11-09.html")), "0 differing words")
+
+    def test_two_vowel_sign_words_publish_on_a_long_page(self):
+        self.assertEqual(self.dec6.body_words[1], "ਮਾਨੜਾ")
+        v = resolve_variant(self.con, with_words(self.dec6, {1: "ਮਾਨੜੀ"}))       # plus SGPC's own ਐਸੇ
+        self.assertIsInstance(v, Variant)
+        self.assertEqual(len(v.diffs), 2)
+        self.assertEqual(v.resolution.range_sha256, DEC6[2])
+
+    def test_three_vowel_sign_words_are_held(self):
+        self.assertEqual(self.dec6.body_words[3], "ਕਰੇਹਿ")
+        self.held(with_words(self.dec6, {1: "ਮਾਨੜੀ", 3: "ਕਰੈਹਿ"}), "3 differing words")
+
+    def test_a_consonant_change_is_held(self):
+        self.held(with_words(self.dec6, {149: "ਐਮੇ"}), "beyond vowel signs")
+        self.held(with_words(self.nov10, {78: "ਮਾਨਕੁ"}), "beyond vowel signs")
+
+    def test_an_independent_vowel_change_is_held(self):
+        self.held(with_words(self.dec6, {149: "ਏਸੇ"}), "beyond vowel signs")
+
+    def test_tippi_bindi_addak_or_virama_changes_are_held(self):
+        b = list(self.dec6.body_words)
+        k = b.index("ਰੰਗਿ")
+        for w in ("ਰਗਿ", "ਰਂਗਿ", "ਰੱਗਿ"):
+            self.held(with_words(self.dec6, {k: w}), "beyond vowel signs")
+        k = b.index("ਪਾਈਐ")
+        self.held(with_words(self.dec6, {k: "ਪ੍ਾਈਐ"}), "beyond vowel signs")
+
+    def test_a_short_page_allows_one_word_only(self):
+        t = [w for x in lines_in_range(self.con, *TODI_NAMDEV) for w in words(x.gurmukhi)]
+        self.assertEqual(len(t), 30)
+        c = Candidate("hs", date(2026, 12, 6), 718, "", tuple(t), "test")
+        one = with_words(c, {1: "ਬੋਲੇ"})
+        v = resolve_variant(self.con, one)
+        self.assertIsInstance(v, Variant)
+        self.assertEqual((v.resolution.first_line_id, v.resolution.last_line_id), (30959, 30966))
+        self.held(with_words(one, {5: "ਦੂਰੁ"}), "2 differing words (allowed 1 for 30 words)")
+
+    def test_a_page_under_20_words_never_takes_the_tier(self):
+        t = [w for x in lines_in_range(self.con, 30961, 30962) for w in words(x.gurmukhi)]
+        self.held(with_words(Candidate("hs", date(2026, 12, 6), 718, "", tuple(t), "t"), {1: "ਬੋਲੇ"}), "(< 20)")
+
+    def test_a_missing_line_is_held(self):
+        drop = len(words(lines_in_range(self.con, 31086, 31086)[0].gurmukhi))
+        b = list(self.dec6.body_words)
+        start = sum(len(words(x.gurmukhi)) for x in lines_in_range(self.con, 31073, 31085))
+        self.held(with_words(self.dec6, body=b[:start] + b[start + drop:]), "0 runs within 3 words")
+
+    def test_a_page_ending_mid_composition_is_held(self):
+        n = sum(len(words(x.gurmukhi)) for x in lines_in_range(self.con, 31073, 31087))
+        b = list(self.dec6.body_words)[:n]
+        b[1] = "ਮਾਨੜੀ"                                             # one vowel sign, so not exact either
+        self.held(with_words(self.dec6, body=b), "ends mid-composition")
+
+    def test_another_angs_shabad_is_never_reached(self):
+        self.held(with_words(self.dec6, ang=self.dec6.ang + 4), "0 runs within 3 words")
+
+    def test_a_second_run_that_close_makes_it_ambiguous(self):
+        """A twin of the shabad in the Ang window (different ids, one consonant apart from the page):
+        two runs come within 3 words, so the day is held even though one run is vowel-signs only."""
+        real = corpus_mod._window
+
+        def twin(con, cand):
+            window, lw = real(con, cand)
+            copy = [x for x in window if 31073 <= x.id <= 31092]
+            fake = [corpus_mod.Line(x.id + 900000, x.ang, x.comp_id + 900000, x.is_header,
+                                    x.gurmukhi.replace("ਐਸੈ", "ਐਮੇ"), x.translit) for x in copy]
+            return window + fake, lw + [words(x.gurmukhi) for x in fake]
+        corpus_mod._window = twin
+        try:
+            self.held(self.dec6, "2 runs within 3 words")
+        finally:
+            corpus_mod._window = real
 
 if __name__ == "__main__":
     unittest.main()

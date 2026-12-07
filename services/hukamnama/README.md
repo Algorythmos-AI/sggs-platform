@@ -25,13 +25,28 @@ the owner; a late Hukamnama is acceptable and a wrong one is not.
    **Amritsar** date (`clock.amritsar_date`; IST is a fixed UTC+05:30 offset).
 2. Its verse words equal, word for word, a run of consecutive corpus lines that starts on a verse,
    lies within one Ang of SGPC's Ang, and ends where a composition ends (the next line is a heading
-   or a new `comp_id`). There is no fuzzy tier. When that verse opens its composition, the served
+   or a new `comp_id`). The only tolerance is the vowel-sign variant tier below. When that verse opens its composition, the served
    range starts at the composition's printed heading run in the corpus (raag title, ghar, `ੴ`, a
    salok label: up to 4 lines, same `comp_id`), whatever SGPC titles it.
 3. The same resolution has been seen in an unbroken run of polls lasting at least 2 minutes, so a
    page saved half-way never publishes.
 4. The sgpc.net Mukhwak marquee, if it already shows today, agrees (Ang + opening words). If it
    still shows yesterday, or cannot be reached, it is not waited for.
+
+**One narrow variant tier** (C1, the owner's rule of 2026-12-07; `corpus.resolve_variant`) runs only
+where the day would otherwise be held `held_no_match` (the same unmatched page 3 times over 5
+minutes). It publishes the **corpus** run, never SGPC's spelling, only when all hold: a run of whole
+corpus lines starting on a verse within one Ang has exactly the page's word count; at most 2 words
+differ (1 when the page has fewer than 40 words; a page under 20 words never qualifies); each
+differing word is identical once the nine vowel signs ਾ ਿ ੀ ੁ ੂ ੇ ੈ ੋ ੌ are removed (consonants,
+independent vowels, virama, nukta, tippi, bindi and addak must match); exactly one run of that word
+count in the Ang window comes within 3 differing words of the page; and the run passes the same
+composition-end and heading rules as an exact match. The marquee veto then runs as usual. The day
+is `decided_by = auto-variant`, its `reason` lists each word (source vs corpus, with the line id),
+and a `published_variant` alert tells the owner, who can `correct` it. Push treats it like any
+published day; `decided_by` and `reason` never reach a public surface. Examples: 6 Dec 2026 (Ang
+722, SGPC's ਐਸੇ for ਐਸੈ, lines 31072-31092) and 10 Nov 2026 (Ang 678, ਨਾਨਕੁ for ਨਾਨਕ, lines
+29432-29442).
 
 The locate key (`hukamnama/locate.py`) is: NFC; drop zero-width characters; read U+0A51 (udaat) as
 U+0A4D U+0A39 (subjoined ha); treat dandas as separators; drop verse numbers in verse bodies (keep
@@ -192,7 +207,10 @@ first notification on the phone). An automatic publish never replaces an owner d
   - `held_no_match`: a settled page does not match the corpus. When one run of corpus lines with
     the page's word count differs in at most 3 words, the alert names it and the words, e.g.
     `nearest run lines 29433-29442 differs in 1 word: word 79/81 ਨਾਨਕੁ (source) vs ਨਾਨਕ (corpus)`.
-    That is a diagnosis for the owner, never a decision: the day stays held.
+    That is a diagnosis for the owner: the day stays held unless the variant tier applies (above).
+  - `published_variant`: the variant tier published the corpus run; the alert names each differing
+    word (source vs corpus) and the range. Check it; `correct` if it is wrong. Info for the dead-man
+    check (no GitHub issue).
   - `held_veto`
   - `hs_layout_changed`
   - `hs_parse_failing`: 5 unparseable polls in a row

@@ -58,6 +58,7 @@ flowchart LR
     mk[sgpc.net marquee<br/>a veto] -->|locate only| poll
     db[(Pinned corpus<br/>read-only)] --> poll
     poll -->|exact match, settled, today| pub[Published: a line range<br/>+ range_sha256]
+    poll -->|one-matra variant, unambiguous| pub
     poll -->|anything else| held[Held for the owner]
     held -->|approve, audited| pub
     pub --> api[Read API<br/>/v1/hukamnama/…]
@@ -96,7 +97,7 @@ subjoined ha read as the corpus writes it, a stray legacy-font sihari (an ASCII 
 consonant cluster, left by SGPC's converter: `ਸੰiਙਆ` on 29 Nov 2026, #475/#476) read in logical
 order after the cluster, dandas treated as separators, verse numbers dropped from verse bodies. Any
 other Latin letter still makes the page a parse error, and the error names the letter and where it
-is. There is **no fuzzy tier**. A day publishes automatically only when all four hold
+is. There is no fuzzy tier beyond the vowel-sign variant tier described below. A day publishes automatically only when all four hold
 (`engine.py`):
 
 1. hs.sgpc.net parses into a complete card dated today in Amritsar.
@@ -117,7 +118,25 @@ is. There is **no fuzzy tier**. A day publishes automatically only when all four
 
 Anything else waits, or is held. The same unmatched page seen 3 times over 5 minutes is held with a
 `held_no_match` alert; when one corpus run with the page's word count differs in at most 3 words,
-the alert names that run and the words. That is a diagnosis for the owner, never a decision. A
+the alert names that run and the words (a diagnosis for the owner). Before holding it, the
+variant tier is tried:
+
+**One narrow variant tier** (C1, the owner's rule of 2026-12-07; `corpus.resolve_variant`) runs only
+where the day would otherwise be held `held_no_match` (the same unmatched page 3 times over 5
+minutes). It publishes the **corpus** run, never SGPC's spelling, only when all hold: a run of whole
+corpus lines starting on a verse within one Ang has exactly the page's word count; at most 2 words
+differ (1 when the page has fewer than 40 words; a page under 20 words never qualifies); each
+differing word is identical once the nine vowel signs ਾ ਿ ੀ ੁ ੂ ੇ ੈ ੋ ੌ are removed (consonants,
+independent vowels, virama, nukta, tippi, bindi and addak must match); exactly one run of that word
+count in the Ang window comes within 3 differing words of the page; and the run passes the same
+composition-end and heading rules as an exact match. The marquee veto then runs as usual. The day
+is `decided_by = auto-variant`, its `reason` lists each word (source vs corpus, with the line id),
+and a `published_variant` alert tells the owner, who can `correct` it. Push treats it like any
+published day; `decided_by` and `reason` never reach a public surface. Examples: 6 Dec 2026 (Ang
+722, SGPC's ਐਸੇ for ਐਸੈ, lines 31072-31092) and 10 Nov 2026 (Ang 678, ਨਾਨਕੁ for ਨਾਨਕ, lines
+29432-29442).
+
+A
 marquee disagreement is held with `held_veto`, and the alert names the Ang or the first opening
 word that differs (#430). Two matching runs are not a match either: the day waits. **A late Hukamnama is acceptable; a wrong one is
 not.**

@@ -8,6 +8,12 @@ Publish rule (all must hold; anything else waits or is held for the owner):
     ``STABLE_FOR`` (a page saved half-way never publishes);
   * the sgpc.net marquee, if it already shows today, agrees (Ang + opening words). If it still
     shows yesterday it is not waited for.
+
+Variant tier (C1, the owner's rule of 2026-12-07): when the same unmatched page has been seen long
+enough that it would be held ``held_no_match``, and ``corpus.resolve_variant`` finds one unambiguous
+corpus run that differs from it only in one or two vowel signs, the corpus run is published instead
+(``decided_by = "auto-variant"``, the differing words in ``reason``) after the same sgpc.net veto, and
+the owner gets a ``published_variant`` alert so they can ``correct`` it. Anything else is held as before.
 """
 from __future__ import annotations
 
@@ -17,7 +23,7 @@ from datetime import datetime, timedelta
 from typing import Callable
 
 from . import clock
-from .corpus import NoMatch, Resolution, agrees, disagreement, resolve
+from .corpus import NoMatch, Resolution, Variant, agrees, disagreement, resolve, resolve_variant
 from .sources import HS_URL, MUKHWAK_URL, Candidate, Fetched, ParseError, fetch, parse_hs, parse_mukhwak
 from .store import Store
 
@@ -27,6 +33,8 @@ STABLE_FOR = timedelta(minutes=2)
 NO_MATCH_HOLD_AFTER = timedelta(minutes=5)   # the same unmatched page this long → hold + alert
 NO_MATCH_HOLD_COUNT = 3
 PARSE_ALERT_AFTER = 5                         # consecutive unparseable polls → the site likely changed
+AUTO = "auto"
+AUTO_VARIANT = "auto-variant"                 # published by the variant tier (corpus.resolve_variant)
 
 Fetcher = Callable[[str, "str | None"], Fetched]
 
@@ -123,6 +131,10 @@ class Engine:
             same = [o for o in self.store.observations(day, "hs")
                     if o["status"] == "no_match" and o["cand_key"] == cand.key()]
             if len(same) >= NO_MATCH_HOLD_COUNT and now - same[0]["at"] >= NO_MATCH_HOLD_AFTER:
+                variant = resolve_variant(self.con, cand)
+                if isinstance(variant, Variant):
+                    return self._veto_then_publish(day, variant.resolution, now, AUTO_VARIANT,
+                                                   variant=variant)
                 reason = f"page does not match the corpus: {res.reason}"
                 self.store.hold(day, now, "auto", reason)
                 self._alert(day, "held_no_match", f"Ang {cand.ang}: {res.reason}", now)
@@ -133,22 +145,32 @@ class Engine:
         if not self._stable(day, res, now):
             return TickResult("waiting", "settling (stability rule)")
 
+        return self._veto_then_publish(day, res, now, AUTO)
+
+    def _veto_then_publish(self, day, res: Resolution, now: datetime, by: str,
+                           variant: Variant | None = None) -> TickResult:
         veto = self._candidate(MUKHWAK_URL, parse_mukhwak, "mukhwak", day, now)
         if veto is not None:
             self.store.observe(day, "mukhwak", now, "candidate", cand_key=veto.key(), structure=veto.structure)
             if not agrees(res, veto, self.con):
                 reason = f"sgpc.net disagrees: {disagreement(res, veto, self.con)}"
+                if variant is not None:
+                    reason += f" ({variant.reason()})"
                 if self.store.hold(day, now, "auto", reason):
-                    # hs.sgpc.net's page did resolve exactly: keep that run so the owner can approve
-                    # exactly it from the alert (approve.py re-proves it at the tap)
+                    # hs.sgpc.net's page did resolve (exactly, or by the variant tier): keep that run so
+                    # the owner can approve exactly it from the alert (approve.py re-proves it at the tap)
                     self.store.set_held_range(day, res)
                 self._alert(day, "held_veto", reason, now, approve={
                     "first_line_id": res.first_line_id, "last_line_id": res.last_line_id,
                     "range_sha256": res.range_sha256, "fingerprint": self.fingerprint,
                     "ang": res.ang, "line_count": res.line_count})
                 return TickResult("held", reason)
-        if self.store.publish(day, res, self.fingerprint, now, "auto"):
-            log.info("published %s: Ang %s lines %s-%s", day, res.ang, res.first_line_id, res.last_line_id)
+        reason = variant.reason() if variant is not None else None
+        if self.store.publish(day, res, self.fingerprint, now, by, reason=reason):
+            log.info("published %s (%s): Ang %s lines %s-%s", day, by, res.ang, res.first_line_id, res.last_line_id)
+            if variant is not None:
+                self._alert(day, "published_variant",
+                            f"Ang {res.ang}, lines {res.first_line_id}-{res.last_line_id}: {reason}", now)
             return TickResult("published", res.key())
         return TickResult("decided", "decided concurrently")
 
@@ -156,7 +178,7 @@ class Engine:
         """After publishing, keep reading the sources for a while. A change is never applied
         automatically: it raises an alert and the owner decides."""
         published_at = datetime.fromisoformat(decided["decided_at"])
-        if now - published_at > clock.CORRECTION_WATCH or decided["decided_by"] != "auto":
+        if now - published_at > clock.CORRECTION_WATCH or decided["decided_by"] not in (AUTO, AUTO_VARIANT):
             return TickResult("idle", "published")
         if self.store.observations(day, "hs") and \
                 now - self.store.observations(day, "hs")[-1]["at"] < timedelta(minutes=10):
@@ -165,6 +187,10 @@ class Engine:
         res_key = decided["resolution"] and "{first_line_id}-{last_line_id}-{range_sha256}".format(**decided["resolution"])
         if cand is not None:
             res = resolve(self.con, cand)
+            if isinstance(res, NoMatch) and decided["decided_by"] == AUTO_VARIANT:
+                # the variant page itself, unchanged, still resolves to what was published
+                v = resolve_variant(self.con, cand)
+                res = v.resolution if isinstance(v, Variant) else res
             key = res.key() if isinstance(res, Resolution) else None
             self.store.observe(day, "hs", now, "candidate" if key else "no_match", cand_key=cand.key(),
                                res_key=key, structure=cand.structure)

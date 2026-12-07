@@ -1,0 +1,454 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SGPC</title>
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+
+  <!-- Bootstrap & FontAwesome -->
+   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"> 
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" type="7754dc7567f312c06e06f7f1-text/javascript"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+
+  <!-- Custom CSS -->
+  <style>
+     img:hover{
+      transform: scale(1.1);
+      transition: all 0.3s ease-in-out;
+    }
+    /* 🌟 General Styles */
+    body {
+      font-family: "Arial", sans-serif;
+      
+      padding-top: 0px;
+      /* Adjusted to prevent overlap with navbar */
+    }
+
+    /* 🟣 Navbar Styling */
+    .navbar {
+      background: linear-gradient(135deg, rgba(255, 140, 0, 0.8), #000000, #00008b);
+      font-size: 18px;
+      font-weight: bold;
+      position: fixed;
+      top: 0;
+      width: 100%;
+      z-index: 1050;
+      padding: 12px 0;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Ensure full width */
+    .navbar .container {
+      max-width: 100%;
+      padding: 0;
+      margin: 0;
+    }
+
+    /* 🔗 Navbar Links */
+    .navbar a {
+      color: white;
+      text-decoration: none;
+      padding: 12px 20px;
+      transition: color 0.3s ease-in-out;
+    }
+
+    .navbar a:hover,
+    .navbar-nav .nav-link.active {
+      color: #ffcc00;
+    }
+
+    /* Enhanced active link styling */
+    .navbar-nav .nav-link.active {
+      color: #ffcc00 ;
+       /* Slight background highlight */
+      border-radius: 5px; /* Rounded corners */
+    }
+
+    /* Add margin between navbar items */
+    .navbar-nav .nav-item {
+      margin: 0 15px;
+      /* Adjust as needed */
+    }
+
+    /* Ensure links are properly spaced */
+    .navbar-nav .nav-link {
+      padding: 12px 20px;
+      /* Adds even spacing around links */
+    }
+
+    /* 🎭 Navbar Toggler */
+    .navbar-toggler {
+      border: none;
+      outline: none;
+    }
+
+    /* 📱 Responsive Adjustments */
+    @media (max-width: 991px) {
+      .navbar-nav {
+        text-align: center;
+      }
+
+      .navbar-nav .nav-link {
+        display: block;
+        padding: 12px;
+      }
+    }
+
+    /* 🏠 Home Icon */
+    .home-icon {
+      font-size: 22px;
+      
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      padding: 8px;
+      transition: all 0.3s ease-in-out;
+    }
+
+    .home-icon:hover {
+      background: rgba(255, 255, 255, 0.4);
+    }
+
+    /* 📜 Footer Styling */
+    .footer {
+      background: linear-gradient(135deg, black, #001f3f, rgb(90, 72, 2), #00008b);
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      text-align: center;
+      padding: 15px;
+      margin-top: 40px;
+    }
+  </style>
+
+  <script type="7754dc7567f312c06e06f7f1-text/javascript">
+    document.addEventListener("DOMContentLoaded", function () {
+      let navbar = document.getElementById("navbarNavDropdown");
+      let toggler = document.querySelector(".navbar-toggler");
+
+      // Toggle navbar on toggler button click
+      toggler.addEventListener("click", function () {
+        let bsCollapse = new bootstrap.Collapse(navbar, {
+          toggle: true // Ensure it toggles instead of just hiding
+        });
+      });
+
+      // Close navbar when clicking outside (only when open)
+      document.addEventListener("click", function (event) {
+        if (!navbar.contains(event.target) && !toggler.contains(event.target)) {
+          let bsCollapse = new bootstrap.Collapse(navbar, {
+            toggle: false
+          });
+          bsCollapse.hide();
+        }
+      });
+
+      // Close navbar when clicking on any menu item
+      document.querySelectorAll(".nav-link").forEach(item => {
+        item.addEventListener("click", function () {
+          let bsCollapse = new bootstrap.Collapse(navbar, {
+            toggle: false
+          });
+          bsCollapse.hide();
+        });
+      });
+    });
+
+    function redirectToSGPC(event) {
+      event.preventDefault(); // Prevent immediate navigation
+      let userConfirmed = confirm("You will be redirected to SGPC.net. Do you want to continue?");
+      if (userConfirmed) {
+        window.location.href = "https://sgpc.net/";
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#" onclick="if (!window.__cfRLUnblockHandlers) return false; redirectToSGPC(event)" data-cf-modified-7754dc7567f312c06e06f7f1-="">
+        <img src="https://hs.sgpc.net/logo-sgpc.png" style="width: auto;height: 50px" alt="SGPC Logo" class="nav-logo">
+      </a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown"
+        aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse justify-content-center" id="navbarNavDropdown">
+        <ul class="navbar-nav text-center">
+          <li class="nav-item">
+            <a class="nav-link active" href="index.php">ਹੁਕਮਨਾਮਾ ਸਾਹਿਬ</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link " href="hspdf.php">ਹੁਕਮਨਾਮਾ ਸਾਹਿਬ (PDF)</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link " href="archiveView.php">ਹੁਕਮਨਾਮਾ ARCHIVES</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link " href="sangrand.php">ਸੰਗਰਾਂਦ ਹੁਕਮਨਾਮਾ</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link " href="apps.php">SGPC Apps</a>
+          </li>
+          
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+<script src="/cdn-cgi/scripts/7d0fa10a/cloudflare-static/rocket-loader.min.js" data-cf-settings="7754dc7567f312c06e06f7f1-|49" defer></script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"7f19a37861c549278e7a6c7be02c8c41","r":1,"spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a657184ecb2ec8df',t:'MTc5NjUxNjExMw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a657184ecb2ec8df',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+
+</html>
+<link rel="stylesheet" type="text/css" href="includes/style.css?v=1792212975" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..800&display=swap" />
+
+<div class="container sangrandBackground" id="details">
+    <div class="text-center">
+        <h2 class="hukamnama-title">ਮੁੱਖਵਾਕ</h2>
+        <h2 class="hukamnama-title">ਸੱਚਖੰਡ ਸ੍ਰੀ ਹਰਿਮੰਦਰ ਸਾਹਿਬ, ਸ੍ਰੀ ਅੰਮ੍ਰਿਤਸਰ</h2>
+
+    </div>
+
+    
+    
+        <!-- ✅ Date and Time -->
+        <div class="text-center">
+            <p class="fs-5 customDate"><strong>
+                06-12-2026  05:30 AM            </strong></p>
+        </div>
+
+        <!-- ✅ Audio Section -->
+        <div class="row justify-content-center mt-4">
+            <div class="col-md-6 d-flex justify-content-center">
+                <div class="audio-card text-center w-100 px-2">
+                    <label class="audio-label">🎵 Hukamnama Audio</label>
+                    <audio class="audio-player w-100" src="https://hs.sgpc.net/hukamnamaaudio/SGPCNET061226.mp3"
+                        controls></audio>
+                </div>
+            </div>
+            <div class="col-md-6 d-flex justify-content-center">
+                <div class="audio-card text-center w-100 px-2">
+                    <label class="audio-label">🎵 Katha Audio</label>
+                    <audio class="audio-player w-100" src="https://hs.sgpc.net/kathaaudio/katha061226.mp3"
+                        controls></audio>
+                </div>
+            </div>
+        </div>
+
+        <!-- ✅ Gurmukhi -->
+        <div class="hukamnama-card mt-4">
+            <h4 class="hukamnama-title">ਤਿਲੰਗ ਮਃ ੧ ॥</h4>
+            <h5 class="hukamnama-subtitle"></h5>
+            <p class="hukamnama-text">ਇਆਨੜੀਏ ਮਾਨੜਾ ਕਾਇ ਕਰੇਹਿ ॥ ਆਪਨੜੈ ਘਰਿ ਹਰਿ ਰੰਗੋ ਕੀ ਨ ਮਾਣੇਹਿ ॥ ਸਹੁ ਨੇੜੈ ਧਨ ਕੰਮਲੀਏ ਬਾਹਰੁ ਕਿਆ ਢੂਢੇਹਿ ॥ ਭੈ ਕੀਆ ਦੇਹਿ ਸਲਾਈਆ ਨੈਣੀ ਭਾਵ ਕਾ ਕਰਿ ਸੀਗਾਰੋ ॥ ਤਾ ਸੋਹਾਗਣਿ ਜਾਣੀਐ ਲਾਗੀ ਜਾ ਸਹੁ ਧਰੇ ਪਿਆਰੋ ॥੧॥ ਇਆਣੀ ਬਾਲੀ ਕਿਆ ਕਰੇ ਜਾ ਧਨ ਕੰਤ ਨ ਭਾਵੈ ॥ ਕਰਣ ਪਲਾਹ ਕਰੇ ਬਹੁਤੇਰੇ ਸਾ ਧਨ ਮਹਲੁ ਨ ਪਾਵੈ ॥ ਵਿਣੁ ਕਰਮਾ ਕਿਛੁ ਪਾਈਐ ਨਾਹੀ ਜੇ ਬਹੁਤੇਰਾ ਧਾਵੈ ॥ ਲਬ ਲੋਭ ਅਹੰਕਾਰ ਕੀ ਮਾਤੀ ਮਾਇਆ ਮਾਹਿ ਸਮਾਣੀ ॥ ਇਨੀ ਬਾਤੀ ਸਹੁ ਪਾਈਐ ਨਾਹੀ ਭਈ ਕਾਮਣਿ ਇਆਣੀ ॥੨॥ ਜਾਇ ਪੁਛਹੁ ਸੋਹਾਗਣੀ ਵਾਹੈ ਕਿਨੀ ਬਾਤੀ ਸਹੁ ਪਾਈਐ ॥ ਜੋ ਕਿਛੁ ਕਰੇ ਸੋ ਭਲਾ ਕਰਿ ਮਾਨੀਐ ਹਿਕਮਤਿ ਹੁਕਮੁ ਚੁਕਾਈਐ ॥ ਜਾ ਕੈ ਪ੍ਰੇਮਿ ਪਦਾਰਥੁ ਪਾਈਐ ਤਉ ਚਰਣੀ ਚਿਤੁ ਲਾਈਐ ॥ ਸਹੁ ਕਹੈ ਸੋ ਕੀਜੈ ਤਨੁ ਮਨੋ ਦੀਜੈ ਐਸਾ ਪਰਮਲੁ ਲਾਈਐ ॥ ਏਵ ਕਹਹਿ ਸੋਹਾਗਣੀ ਭੈਣੇ ਇਨੀ ਬਾਤੀ ਸਹੁ ਪਾਈਐ ॥੩॥ ਆਪੁ ਗਵਾਈਐ ਤਾ ਸਹੁ ਪਾਈਐ ਅਉਰੁ ਕੈਸੀ ਚਤੁਰਾਈ ॥ ਸਹੁ ਨਦਰਿ ਕਰਿ ਦੇਖੈ ਸੋ ਦਿਨੁ ਲੇਖੈ ਕਾਮਣਿ ਨਉ ਨਿਧਿ ਪਾਈ ॥ ਆਪਣੇ ਕੰਤ ਪਿਆਰੀ ਸਾ ਸੋਹਾਗਣਿ ਨਾਨਕ ਸਾ ਸਭਰਾਈ ॥ ਐਸੇ ਰੰਗਿ ਰਾਤੀ ਸਹਜ ਕੀ ਮਾਤੀ ਅਹਿਨਿਸਿ ਭਾਇ ਸਮਾਣੀ ॥ ਸੁੰਦਰਿ ਸਾਇ ਸਰੂਪ ਬਿਚਖਣਿ ਕਹੀਐ ਸਾ ਸਿਆਣੀ ॥੪॥੨॥੪॥</p>
+            <p class="customDate"><strong>ਐਤਵਾਰ, ੨੧ ਮੱਘਰ (ਸੰਮਤ ੫੫੮ ਨਾਨਕਸ਼ਾਹੀ)</strong></p>
+            <p class="customDate"><strong>(ਅੰਗ: ੭੨੨)</strong></p> <!-- 🔁 Add this -->
+        </div><br>
+
+        <!-- ✅ Punjabi Explanation -->
+        <div class="hukamnama-card2">
+            <h4 class="hukamnama-title">ਪੰਜਾਬੀ ਵਿਆਖਿਆ</h4>
+            <p class="hukamnama-text">ਹੇ ਬਹੁਤ ਅੰਞਾਣ ਜਿੰਦੇ! ਇਤਨਾ ਕੋਝਾ ਮਾਣ ਤੂੰ ਕਿਉਂ ਕਰਦੀ ਹੈਂ? ਪਰਮਾਤਮਾ ਤੇਰੇ ਆਪਣੇ ਹੀ ਹਿਰਦੇ-ਘਰ ਵਿਚ ਹੈ, ਤੂੰ ਉਸ (ਦੇ ਮਿਲਾਪ) ਦਾ ਆਨੰਦ ਕਿਉਂ ਨਹੀਂ ਮਾਣਦੀ? ਹੇ ਭੋਲੀ ਜੀਵ-ਇਸਤ੍ਰੀਏ! ਪਤੀ-ਪ੍ਰਭੂ (ਤੇਰੇ ਅੰਦਰ ਹੀ ਤੇਰੇ) ਨੇੜੇ ਵੱਸ ਰਿਹਾ ਹੈ, ਤੂੰ (ਜੰਗਲ ਆਦਿਕ) ਬਾਹਰਲਾ ਸੰਸਾਰ ਕਿਉਂ ਭਾਲਦੀ ਫਿਰਦੀ ਹੈਂ? (ਜੇ ਤੂੰ ਉਸ ਦਾ ਦੀਦਾਰ ਕਰਨਾ ਹੈ, ਤਾਂ ਆਪਣੀਆਂ ਗਿਆਨ ਦੀਆਂ) ਅੱਖਾਂ ਵਿਚ (ਪ੍ਰਭੂ ਦੇ) ਡਰ-ਅਦਬ (ਦੇ ਸੁਰਮੇ) ਦੀਆਂ ਸਲਾਈਆਂ ਪਾ, ਪ੍ਰਭੂ ਦੇ ਪਿਆਰ ਦਾ ਹਾਰ-ਸਿੰਗਾਰ ਕਰ ।ਜੀਵ-ਇਸਤ੍ਰੀ ਤਦੋਂ ਹੀ ਸੋਹਾਗ ਭਾਗ ਵਾਲੀ ਤੇ ਪ੍ਰਭੂ-ਚਰਨਾਂ ਵਿਚ ਜੁੜੀ ਹੋਈ ਸਮਝੀ ਜਾਂਦੀ ਹੈ, ਜਦੋਂ ਪ੍ਰਭੂ-ਪਤੀ ਉਸ ਨਾਲ ਪਿਆਰ ਕਰੇ ।੧।(ਪਰ) ਅੰਞਾਣ ਜੀਵ-ਇਸਤ੍ਰੀ ਭੀ ਕੀਹ ਕਰ ਸਕਦੀ ਹੈ ਜੇ ਉਹ ਜੀਵ-ਇਸਤ੍ਰੀ ਖਸਮ-ਪ੍ਰਭੂ ਨੂੰ ਚੰਗੀ ਹੀ ਨਾਹ ਲੱਗੇ? ਅਜੇਹੀ ਜੀਵ-ਇਸਤ੍ਰੀ ਭਾਵੇਂ ਕਿਤਨੇ ਹੀ ਤਰਲੇ ਪਈ ਕਰੇ, ਉਹ ਪਤੀ-ਪ੍ਰਭੂ ਦਾ ਮਹਲ-ਘਰ ਲੱਭ ਹੀ ਨਹੀਂ ਸਕਦੀ । (ਅਸਲ ਗੱਲ ਇਹ ਹੈ ਕਿ) ਜੀਵ-ਇਸਤ੍ਰੀ ਭਾਵੇਂ ਕਿਤਨੀ ਹੀ ਦੌੜ-ਭੱਜ ਕਰੇ, ਪ੍ਰਭੂ ਦੀ ਮੇਹਰ ਦੀ ਨਜ਼ਰ ਤੋਂ ਬਿਨਾ ਕੁਝ ਭੀ ਹਾਸਲ ਨਹੀਂ ਹੁੰਦਾ ।ਜੇ ਜੀਵ-ਇਸਤ੍ਰੀ ਜੀਭ ਦੇ ਚਸਕੇ ਲਾਲਚ ਤੇ ਅਹੰਕਾਰ (ਆਦਿਕ) ਵਿਚ ਹੀ ਮਸਤ ਰਹੇ, ਅਤੇ ਸਦਾ ਮਾਇਆ (ਦੇ ਮੋਹ) ਵਿਚ ਡੁੱਬੀ ਰਹੇ, ਤਾਂ ਇਹਨੀਂ ਗੱਲੀਂ ਖਸਮ ਪ੍ਰਭੂ ਨਹੀਂ ਮਿਲਦਾ । ਉਹ ਜੀਵ-ਇਸਤ੍ਰੀ ਅੰਞਾਣ ਹੀ ਰਹੀ (ਜੋ ਵਿਕਾਰਾਂ ਵਿਚ ਭੀ ਮਸਤ ਰਹੇ ਤੇ ਫਿਰ ਭੀ ਸਮਝੇ ਕਿ ਉਹ ਪਤੀ-ਪ੍ਰਭੂ ਨੂੰ ਪ੍ਰਸੰਨ ਕਰ ਸਕਦੀ ਹੈ) ।੨।(ਜਿਨ੍ਹਾਂ ਨੂੰ ਪਤੀ-ਪ੍ਰਭੂ ਮਿਲ ਪਿਆ ਹੈ, ਬੇਸ਼ਕ) ਉਹਨਾਂ ਸੁਹਾਗ ਭਾਗ ਵਾਲੀਆਂ ਨੂੰ ਜਾ ਕੇ ਪੁੱਛ ਵੇਖੋ ਕਿ ਕਿਹਨੀਂ ਗੱਲੀਂ ਖਸਮ-ਪ੍ਰਭੂ ਮਿਲਦਾ ਹੈ, (ਉਹ ਇਹੀ ਉੱਤਰ ਦੇਂਦੀਆਂ ਹਨ ਕਿ) ਚਲਾਕੀ ਤੇ ਧੱਕਾ ਛੱਡ ਦਿਉ, ਜੋ ਕੁਝ ਪ੍ਰਭੂ ਕਰਦਾ ਹੈ ਉਸ ਨੂੰ ਚੰਗਾ ਸਮਝ ਕੇ (ਸਿਰ ਮੱਥੇ ਤੇ) ਮੰਨੋ, ਜਿਸ ਪ੍ਰਭੂ ਦੇ ਪ੍ਰੇਮ ਦਾ ਸਦਕਾ ਨਾਮ-ਵਸਤ ਮਿਲਦੀ ਹੈ ਉਸ ਦੇ ਚਰਨਾਂ ਵਿਚ ਮਨ ਜੋੜੋ, ਖਸਮ-ਪ੍ਰਭੂ ਜੋ ਹੁਕਮ ਕਰਦਾ ਹੈ ਉਹ ਕਰੋ, ਆਪਣਾ ਸਰੀਰ ਤੇ ਮਨ ਉਸ ਦੇ ਹਵਾਲੇ ਕਰੋ, ਬੱਸ! ਇਹ ਸੁਗੰਧੀ (ਜਿੰਦ ਵਾਸਤੇ) ਵਰਤੋ । ਸੋਹਾਗ ਭਾਗ ਵਾਲੀਆਂ ਇਹੀ ਆਖਦੀਆਂ ਹਨ ਕਿ ਹੇ ਭੈਣ! ਇਹਨੀਂ ਗੱਲੀਂ ਹੀ ਖਸਮ-ਪ੍ਰਭੂ ਮਿਲਦਾ ਹੈ ।੩। ਖਸਮ-ਪ੍ਰਭੂ ਤਦੋਂ ਹੀ ਮਿਲਦਾ ਹੈ ਜਦੋਂ ਆਪਾ-ਭਾਵ ਦੂਰ ਕਰੀਏ । ਇਸ ਤੋਂ ਬਿਨਾ ਕੋਈ ਹੋਰ ਉੱਦਮ ਵਿਅਰਥ ਚਲਾਕੀ ਹੈ । (ਜ਼ਿੰਦਗੀ ਦਾ) ਉਹ ਦਿਨ ਸਫਲ ਜਾਣੋ ਜਦੋਂ ਪਤੀ-ਪ੍ਰਭੂ ਮੇਹਰ ਦੀ ਨਿਗਾਹ ਨਾਲ ਤੱਕੇ, (ਜਿਸ) ਜੀਵ-ਇਸਤ੍ਰੀ (ਵਲ ਮੇਹਰ ਦੀ) ਨਿਗਾਹ ਕਰਦਾ ਹੈ ਉਹ ਮਾਨੋ ਨੌ ਖ਼ਜ਼ਾਨੇ ਲੱਭ ਲੈਂਦੀ ਹੈ । ਹੇ ਨਾਨਕ! ਜੇਹੜੀ ਜੀਵ-ਇਸਤ੍ਰੀ ਆਪਣੇ ਖਸਮ-ਪ੍ਰਭੂ ਨੂੰ ਪਿਆਰੀ ਹੈ ਉਹ ਸੁਹਾਗ ਭਾਗ ਵਾਲੀ ਹੈ ਉਹ (ਜਗਤ-) ਪਰਵਾਰ ਵਿਚ ਆਦਰ-ਮਾਣ ਪ੍ਰਾਪਤ ਕਰਦੀ ਹੈ । ਜੇਹੜੀ ਪ੍ਰਭੂ ਦੇ ਪਿਆਰ-ਰੰਗ ਵਿਚ ਰੰਗੀ ਰਹਿੰਦੀ ਹੈ, ਜੇਹੜੀ ਅਡੋਲਤਾ ਵਿਚ ਮਸਤ ਰਹਿੰਦੀ ਹੈ, ਜੇਹੜੀ ਦਿਨ ਰਾਤ ਪ੍ਰਭੂ ਦੇ ਪ੍ਰੇਮ ਵਿਚ ਮਗਨ ਰਹਿੰਦੀ ਹੈ, ਉਹੀ ਸੋਹਣੀ ਹੈ ਸੋਹਣੇ ਰੂਪ ਵਾਲੀ ਹੈ ਅਕਲ ਵਾਲੀ ਹੈ ਤੇ ਸਿਆਣੀ ਕਹੀ ਜਾਂਦੀ ਹੈ ।੪।੨।੪।</p>
+        </div><br>
+
+        <!-- ✅ English Translation -->
+        <!-- ✅ English Translation -->
+        <div class="hukamnama-card2 english-card">
+
+            <h4 class="hukamnama-title" style="font-size: 30px;">
+                English Translation
+            </h4>
+
+            <h5 class="hukamnama-title">
+                TILANG, FIRST MEHL:            </h5>
+
+            <h6 class="hukamnama-subtitle">
+                            </h6>
+
+            <p class="hukamnama-text">
+                O foolish and ignorant soul-bride, why are you so proud? Within the home of your own self, why do you not enjoy the Love of your Lord? Your Husband Lord is so very near, O foolish bride; why do you search for Him outside? Apply the Fear of God as the maascara to adorn your eyes, and make the Love of the Lord your ornament. Then, you shall be known as a devoted and committed soul-bride, when you enshrine love for your Husband Lord.  || 1 ||   What can the silly young bride do, if she is not pleasing to her Husband Lord? She may plead and implore so many times, but still, such a bride shall not obtain the Mansion of the Lord’s Presence. Without the karma of good deeds, nothing is obtained, although she may run around frantically. She is intoxicated with greed, pride and egotism, and engrossed in Maya. She cannot obtain her Husband Lord in these ways; the young bride is so foolish!  || 2 ||   Go and ask the happy, pure soul-brides, how did they obtain their Husband Lord? Whatever the Lord does, accept that as good; do away with your own cleverness and self-will. By His Love, true wealth is obtained; link your consciousness to His lotus feet. As your Husband Lord directs, so you must act; surrender your body and mind to Him, and apply this perfume to yourself. So speaks the happy soul-bride, O sister; in this way, the Husband Lord is obtained.  || 3 ||   Give up your selfhood, and so obtain your Husband Lord; what other clever tricks are of any use? When the Husband Lord looks upon the soul-bride with His Gracious Glance, that day is historic — the bride obtains the nine treasures. She who is loved by her Husband Lord, is the true soul-bride; O Nanak, she is the queen of all. Thus she is imbued with His Love, intoxicated with delight; day and night, she is absorbed in His Love. She is beautiful, glorious and brilliant; she is known as truly wise.  || 4 || 2 || 4 ||            </p>
+
+            <p class="customDate">
+                <strong>Sunday, 21st Maghar (Samvat 558 Nanakshahi)</strong>
+            </p>
+
+            <p class="customDate">
+                <strong> (Page: 722)</strong>
+            </p>
+
+        </div>
+
+        <!-- ✅ PDF Section — generated live from the content shown above -->
+        <div class="pdf-section text-center mt-4">
+            <script type="application/json"
+                id="hukamnamaPdfData">{"date":"2026-12-06","ang":"722","hukamnama_time":"05:30:00","gheading1":"ਤਿਲੰਗ ਮਃ ੧ ॥","gheading2":"","ghukamnama":"ਇਆਨੜੀਏ ਮਾਨੜਾ ਕਾਇ ਕਰੇਹਿ ॥ ਆਪਨੜੈ ਘਰਿ ਹਰਿ ਰੰਗੋ ਕੀ ਨ ਮਾਣੇਹਿ ॥ ਸਹੁ ਨੇੜੈ ਧਨ ਕੰਮਲੀਏ ਬਾਹਰੁ ਕਿਆ ਢੂਢੇਹਿ ॥ ਭੈ ਕੀਆ ਦੇਹਿ ਸਲਾਈਆ ਨੈਣੀ ਭਾਵ ਕਾ ਕਰਿ ਸੀਗਾਰੋ ॥ ਤਾ ਸੋਹਾਗਣਿ ਜਾਣੀਐ ਲਾਗੀ ਜਾ ਸਹੁ ਧਰੇ ਪਿਆਰੋ ॥੧॥ ਇਆਣੀ ਬਾਲੀ ਕਿਆ ਕਰੇ ਜਾ ਧਨ ਕੰਤ ਨ ਭਾਵੈ ॥ ਕਰਣ ਪਲਾਹ ਕਰੇ ਬਹੁਤੇਰੇ ਸਾ ਧਨ ਮਹਲੁ ਨ ਪਾਵੈ ॥ ਵਿਣੁ ਕਰਮਾ ਕਿਛੁ ਪਾਈਐ ਨਾਹੀ ਜੇ ਬਹੁਤੇਰਾ ਧਾਵੈ ॥ ਲਬ ਲੋਭ ਅਹੰਕਾਰ ਕੀ ਮਾਤੀ ਮਾਇਆ ਮਾਹਿ ਸਮਾਣੀ ॥ ਇਨੀ ਬਾਤੀ ਸਹੁ ਪਾਈਐ ਨਾਹੀ ਭਈ ਕਾਮਣਿ ਇਆਣੀ ॥੨॥ ਜਾਇ ਪੁਛਹੁ ਸੋਹਾਗਣੀ ਵਾਹੈ ਕਿਨੀ ਬਾਤੀ ਸਹੁ ਪਾਈਐ ॥ ਜੋ ਕਿਛੁ ਕਰੇ ਸੋ ਭਲਾ ਕਰਿ ਮਾਨੀਐ ਹਿਕਮਤਿ ਹੁਕਮੁ ਚੁਕਾਈਐ ॥ ਜਾ ਕੈ ਪ੍ਰੇਮਿ ਪਦਾਰਥੁ ਪਾਈਐ ਤਉ ਚਰਣੀ ਚਿਤੁ ਲਾਈਐ ॥ ਸਹੁ ਕਹੈ ਸੋ ਕੀਜੈ ਤਨੁ ਮਨੋ ਦੀਜੈ ਐਸਾ ਪਰਮਲੁ ਲਾਈਐ ॥ ਏਵ ਕਹਹਿ ਸੋਹਾਗਣੀ ਭੈਣੇ ਇਨੀ ਬਾਤੀ ਸਹੁ ਪਾਈਐ ॥੩॥ ਆਪੁ ਗਵਾਈਐ ਤਾ ਸਹੁ ਪਾਈਐ ਅਉਰੁ ਕੈਸੀ ਚਤੁਰਾਈ ॥ ਸਹੁ ਨਦਰਿ ਕਰਿ ਦੇਖੈ ਸੋ ਦਿਨੁ ਲੇਖੈ ਕਾਮਣਿ ਨਉ ਨਿਧਿ ਪਾਈ ॥ ਆਪਣੇ ਕੰਤ ਪਿਆਰੀ ਸਾ ਸੋਹਾਗਣਿ ਨਾਨਕ ਸਾ ਸਭਰਾਈ ॥ ਐਸੇ ਰੰਗਿ ਰਾਤੀ ਸਹਜ ਕੀ ਮਾਤੀ ਅਹਿਨਿਸਿ ਭਾਇ ਸਮਾਣੀ ॥ ਸੁੰਦਰਿ ਸਾਇ ਸਰੂਪ ਬਿਚਖਣਿ ਕਹੀਐ ਸਾ ਸਿਆਣੀ ॥੪॥੨॥੪॥","ghukamnamadesc":"ਹੇ ਬਹੁਤ ਅੰਞਾਣ ਜਿੰਦੇ! ਇਤਨਾ ਕੋਝਾ ਮਾਣ ਤੂੰ ਕਿਉਂ ਕਰਦੀ ਹੈਂ? ਪਰਮਾਤਮਾ ਤੇਰੇ ਆਪਣੇ ਹੀ ਹਿਰਦੇ-ਘਰ ਵਿਚ ਹੈ, ਤੂੰ ਉਸ (ਦੇ ਮਿਲਾਪ) ਦਾ ਆਨੰਦ ਕਿਉਂ ਨਹੀਂ ਮਾਣਦੀ? ਹੇ ਭੋਲੀ ਜੀਵ-ਇਸਤ੍ਰੀਏ! ਪਤੀ-ਪ੍ਰਭੂ (ਤੇਰੇ ਅੰਦਰ ਹੀ ਤੇਰੇ) ਨੇੜੇ ਵੱਸ ਰਿਹਾ ਹੈ, ਤੂੰ (ਜੰਗਲ ਆਦਿਕ) ਬਾਹਰਲਾ ਸੰਸਾਰ ਕਿਉਂ ਭਾਲਦੀ ਫਿਰਦੀ ਹੈਂ? (ਜੇ ਤੂੰ ਉਸ ਦਾ ਦੀਦਾਰ ਕਰਨਾ ਹੈ, ਤਾਂ ਆਪਣੀਆਂ ਗਿਆਨ ਦੀਆਂ) ਅੱਖਾਂ ਵਿਚ (ਪ੍ਰਭੂ ਦੇ) ਡਰ-ਅਦਬ (ਦੇ ਸੁਰਮੇ) ਦੀਆਂ ਸਲਾਈਆਂ ਪਾ, ਪ੍ਰਭੂ ਦੇ ਪਿਆਰ ਦਾ ਹਾਰ-ਸਿੰਗਾਰ ਕਰ ।ਜੀਵ-ਇਸਤ੍ਰੀ ਤਦੋਂ ਹੀ ਸੋਹਾਗ ਭਾਗ ਵਾਲੀ ਤੇ ਪ੍ਰਭੂ-ਚਰਨਾਂ ਵਿਚ ਜੁੜੀ ਹੋਈ ਸਮਝੀ ਜਾਂਦੀ ਹੈ, ਜਦੋਂ ਪ੍ਰਭੂ-ਪਤੀ ਉਸ ਨਾਲ ਪਿਆਰ ਕਰੇ ।੧।(ਪਰ) ਅੰਞਾਣ ਜੀਵ-ਇਸਤ੍ਰੀ ਭੀ ਕੀਹ ਕਰ ਸਕਦੀ ਹੈ ਜੇ ਉਹ ਜੀਵ-ਇਸਤ੍ਰੀ ਖਸਮ-ਪ੍ਰਭੂ ਨੂੰ ਚੰਗੀ ਹੀ ਨਾਹ ਲੱਗੇ? ਅਜੇਹੀ ਜੀਵ-ਇਸਤ੍ਰੀ ਭਾਵੇਂ ਕਿਤਨੇ ਹੀ ਤਰਲੇ ਪਈ ਕਰੇ, ਉਹ ਪਤੀ-ਪ੍ਰਭੂ ਦਾ ਮਹਲ-ਘਰ ਲੱਭ ਹੀ ਨਹੀਂ ਸਕਦੀ । (ਅਸਲ ਗੱਲ ਇਹ ਹੈ ਕਿ) ਜੀਵ-ਇਸਤ੍ਰੀ ਭਾਵੇਂ ਕਿਤਨੀ ਹੀ ਦੌੜ-ਭੱਜ ਕਰੇ, ਪ੍ਰਭੂ ਦੀ ਮੇਹਰ ਦੀ ਨਜ਼ਰ ਤੋਂ ਬਿਨਾ ਕੁਝ ਭੀ ਹਾਸਲ ਨਹੀਂ ਹੁੰਦਾ ।ਜੇ ਜੀਵ-ਇਸਤ੍ਰੀ ਜੀਭ ਦੇ ਚਸਕੇ ਲਾਲਚ ਤੇ ਅਹੰਕਾਰ (ਆਦਿਕ) ਵਿਚ ਹੀ ਮਸਤ ਰਹੇ, ਅਤੇ ਸਦਾ ਮਾਇਆ (ਦੇ ਮੋਹ) ਵਿਚ ਡੁੱਬੀ ਰਹੇ, ਤਾਂ ਇਹਨੀਂ ਗੱਲੀਂ ਖਸਮ ਪ੍ਰਭੂ ਨਹੀਂ ਮਿਲਦਾ । ਉਹ ਜੀਵ-ਇਸਤ੍ਰੀ ਅੰਞਾਣ ਹੀ ਰਹੀ (ਜੋ ਵਿਕਾਰਾਂ ਵਿਚ ਭੀ ਮਸਤ ਰਹੇ ਤੇ ਫਿਰ ਭੀ ਸਮਝੇ ਕਿ ਉਹ ਪਤੀ-ਪ੍ਰਭੂ ਨੂੰ ਪ੍ਰਸੰਨ ਕਰ ਸਕਦੀ ਹੈ) ।੨।(ਜਿਨ੍ਹਾਂ ਨੂੰ ਪਤੀ-ਪ੍ਰਭੂ ਮਿਲ ਪਿਆ ਹੈ, ਬੇਸ਼ਕ) ਉਹਨਾਂ ਸੁਹਾਗ ਭਾਗ ਵਾਲੀਆਂ ਨੂੰ ਜਾ ਕੇ ਪੁੱਛ ਵੇਖੋ ਕਿ ਕਿਹਨੀਂ ਗੱਲੀਂ ਖਸਮ-ਪ੍ਰਭੂ ਮਿਲਦਾ ਹੈ, (ਉਹ ਇਹੀ ਉੱਤਰ ਦੇਂਦੀਆਂ ਹਨ ਕਿ) ਚਲਾਕੀ ਤੇ ਧੱਕਾ ਛੱਡ ਦਿਉ, ਜੋ ਕੁਝ ਪ੍ਰਭੂ ਕਰਦਾ ਹੈ ਉਸ ਨੂੰ ਚੰਗਾ ਸਮਝ ਕੇ (ਸਿਰ ਮੱਥੇ ਤੇ) ਮੰਨੋ, ਜਿਸ ਪ੍ਰਭੂ ਦੇ ਪ੍ਰੇਮ ਦਾ ਸਦਕਾ ਨਾਮ-ਵਸਤ ਮਿਲਦੀ ਹੈ ਉਸ ਦੇ ਚਰਨਾਂ ਵਿਚ ਮਨ ਜੋੜੋ, ਖਸਮ-ਪ੍ਰਭੂ ਜੋ ਹੁਕਮ ਕਰਦਾ ਹੈ ਉਹ ਕਰੋ, ਆਪਣਾ ਸਰੀਰ ਤੇ ਮਨ ਉਸ ਦੇ ਹਵਾਲੇ ਕਰੋ, ਬੱਸ! ਇਹ ਸੁਗੰਧੀ (ਜਿੰਦ ਵਾਸਤੇ) ਵਰਤੋ । ਸੋਹਾਗ ਭਾਗ ਵਾਲੀਆਂ ਇਹੀ ਆਖਦੀਆਂ ਹਨ ਕਿ ਹੇ ਭੈਣ! ਇਹਨੀਂ ਗੱਲੀਂ ਹੀ ਖਸਮ-ਪ੍ਰਭੂ ਮਿਲਦਾ ਹੈ ।੩। ਖਸਮ-ਪ੍ਰਭੂ ਤਦੋਂ ਹੀ ਮਿਲਦਾ ਹੈ ਜਦੋਂ ਆਪਾ-ਭਾਵ ਦੂਰ ਕਰੀਏ । ਇਸ ਤੋਂ ਬਿਨਾ ਕੋਈ ਹੋਰ ਉੱਦਮ ਵਿਅਰਥ ਚਲਾਕੀ ਹੈ । (ਜ਼ਿੰਦਗੀ ਦਾ) ਉਹ ਦਿਨ ਸਫਲ ਜਾਣੋ ਜਦੋਂ ਪਤੀ-ਪ੍ਰਭੂ ਮੇਹਰ ਦੀ ਨਿਗਾਹ ਨਾਲ ਤੱਕੇ, (ਜਿਸ) ਜੀਵ-ਇਸਤ੍ਰੀ (ਵਲ ਮੇਹਰ ਦੀ) ਨਿਗਾਹ ਕਰਦਾ ਹੈ ਉਹ ਮਾਨੋ ਨੌ ਖ਼ਜ਼ਾਨੇ ਲੱਭ ਲੈਂਦੀ ਹੈ । ਹੇ ਨਾਨਕ! ਜੇਹੜੀ ਜੀਵ-ਇਸਤ੍ਰੀ ਆਪਣੇ ਖਸਮ-ਪ੍ਰਭੂ ਨੂੰ ਪਿਆਰੀ ਹੈ ਉਹ ਸੁਹਾਗ ਭਾਗ ਵਾਲੀ ਹੈ ਉਹ (ਜਗਤ-) ਪਰਵਾਰ ਵਿਚ ਆਦਰ-ਮਾਣ ਪ੍ਰਾਪਤ ਕਰਦੀ ਹੈ । ਜੇਹੜੀ ਪ੍ਰਭੂ ਦੇ ਪਿਆਰ-ਰੰਗ ਵਿਚ ਰੰਗੀ ਰਹਿੰਦੀ ਹੈ, ਜੇਹੜੀ ਅਡੋਲਤਾ ਵਿਚ ਮਸਤ ਰਹਿੰਦੀ ਹੈ, ਜੇਹੜੀ ਦਿਨ ਰਾਤ ਪ੍ਰਭੂ ਦੇ ਪ੍ਰੇਮ ਵਿਚ ਮਗਨ ਰਹਿੰਦੀ ਹੈ, ਉਹੀ ਸੋਹਣੀ ਹੈ ਸੋਹਣੇ ਰੂਪ ਵਾਲੀ ਹੈ ਅਕਲ ਵਾਲੀ ਹੈ ਤੇ ਸਿਆਣੀ ਕਹੀ ਜਾਂਦੀ ਹੈ ।੪।੨।੪।","gfooter1":"ਐਤਵਾਰ, ੨੧ ਮੱਘਰ (ਸੰਮਤ ੫੫੮ ਨਾਨਕਸ਼ਾਹੀ)","gfooter2":"(ਅੰਗ: ੭੨੨)","eheading1":"TILANG, FIRST MEHL:","eheading2":"","ehukamnamadesc":"O foolish and ignorant soul-bride, why are you so proud? Within the home of your own self, why do you not enjoy the Love of your Lord? Your Husband Lord is so very near, O foolish bride; why do you search for Him outside? Apply the Fear of God as the maascara to adorn your eyes, and make the Love of the Lord your ornament. Then, you shall be known as a devoted and committed soul-bride, when you enshrine love for your Husband Lord.  || 1 ||   What can the silly young bride do, if she is not pleasing to her Husband Lord? She may plead and implore so many times, but still, such a bride shall not obtain the Mansion of the Lord’s Presence. Without the karma of good deeds, nothing is obtained, although she may run around frantically. She is intoxicated with greed, pride and egotism, and engrossed in Maya. She cannot obtain her Husband Lord in these ways; the young bride is so foolish!  || 2 ||   Go and ask the happy, pure soul-brides, how did they obtain their Husband Lord? Whatever the Lord does, accept that as good; do away with your own cleverness and self-will. By His Love, true wealth is obtained; link your consciousness to His lotus feet. As your Husband Lord directs, so you must act; surrender your body and mind to Him, and apply this perfume to yourself. So speaks the happy soul-bride, O sister; in this way, the Husband Lord is obtained.  || 3 ||   Give up your selfhood, and so obtain your Husband Lord; what other clever tricks are of any use? When the Husband Lord looks upon the soul-bride with His Gracious Glance, that day is historic — the bride obtains the nine treasures. She who is loved by her Husband Lord, is the true soul-bride; O Nanak, she is the queen of all. Thus she is imbued with His Love, intoxicated with delight; day and night, she is absorbed in His Love. She is beautiful, glorious and brilliant; she is known as truly wise.  || 4 || 2 || 4 ||","efooter1":"Sunday, 21st Maghar (Samvat 558 Nanakshahi)","efooter2":" (Page: 722)"}</script>
+
+            <a href="#" class="pdf-button" data-hukamnama-pdf="hukamnamaPdfData">
+                📜 Download &amp; View Hukamnama PDF
+            </a>
+
+        </div>
+
+    </div>
+
+<script src="assets/js/html2pdf.bundle.min.js?v=1788841532" type="7754dc7567f312c06e06f7f1-text/javascript"></script>
+<script src="assets/js/hukamnama-pdf.js?v=1793610724" type="7754dc7567f312c06e06f7f1-text/javascript"></script>
+
+<!-- ===================== FOOTER (ISOLATED & NAVBAR-SAFE) ===================== -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<footer class="sgpc-footer text-center">
+  <div class="container">
+    <div class="sgpc-footer-content">
+      <p class="sgpc-footer-text">
+        Under Design & Development by Internet Department | ©
+        <strong>SGPC</strong>
+      </p>
+
+      <div class="sgpc-social-icons">
+        <a href="https://www.facebook.com/sgpcamritsar.org" target="_blank"
+           class="fab fa-facebook" aria-label="Facebook"></a>
+
+        <a href="https://www.instagram.com/sgpc_amritsar/" target="_blank"
+           class="fab fa-instagram sgpc-insta" aria-label="Instagram"></a>
+
+        <a href="https://twitter.com/sgpcamritsar" target="_blank"
+           class="fab fa-twitter" aria-label="Twitter"></a>
+
+        <a href="https://www.youtube.com/c/SGPCAmritsar-official" target="_blank"
+           class="fab fa-youtube sgpc-yt" aria-label="YouTube"></a>
+
+        <a href="https://t.me/sgpc_amritsar" target="_blank"
+           class="fab fa-telegram sgpc-telegram" aria-label="Telegram"></a>
+
+        <a href="https://whatsapp.com/channel/0029VaEcc9NKQuJBzhIg7h26" target="_blank"
+           class="fab fa-whatsapp" aria-label="WhatsApp"></a>
+
+        <a href="apps.php" target="_blank"
+           class="fab fa-google-play sgpc-playstore" aria-label="Google Play"></a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<!-- <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script> -->
+
+<!-- ✅ Prevent Multiple Audio Playback -->
+<script type="7754dc7567f312c06e06f7f1-text/javascript">
+  document.addEventListener('play', function (e) {
+    var audios = document.getElementsByTagName('audio');
+    for (var i = 0, len = audios.length; i < len; i++) {
+      if (audios[i] !== e.target) {
+        audios[i].pause();
+      }
+    }
+  }, true);
+</script>
+
+<!-- ✅ Footer Styling -->
+<style>
+/* ===================== SGPC FOOTER ONLY ===================== */
+.sgpc-footer {
+  background: linear-gradient(135deg, #003092, #ff8c00);
+  padding: 20px 0;
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.2);
+  margin-top: 40px;
+}
+
+.sgpc-footer-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.sgpc-footer-text {
+  color: #FFF085;
+  font-size: 14px;
+  margin: 0;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.sgpc-footer-text:hover {
+  color: #ffcc00;
+  transform: scale(1.05);
+}
+
+/* Icons base (fully scoped) */
+.sgpc-footer .sgpc-social-icons a {
+  color: #FFF085;
+  font-size: 32px;
+  margin: 0 15px;
+  text-decoration: none;
+  display: inline-block;
+  transition: transform 0.3s ease;
+}
+
+.sgpc-footer .sgpc-social-icons a:hover {
+  transform: scale(1.3);
+}
+
+/* Solid brand colors */
+.sgpc-footer .fa-facebook:hover { color: #1877F2; }
+.sgpc-footer .fa-twitter:hover { color: #1DA1F2; }
+.sgpc-footer .fa-whatsapp:hover { color: #25D366; }
+.sgpc-footer .sgpc-telegram:hover { color: #229ED9;}
+
+/* Instagram (gradient + white) */
+.sgpc-footer .sgpc-insta:hover {
+  background: radial-gradient(circle at 30% 30%,
+    #ffffff 0%,
+    #fdf497 12%,
+    #fd5949 40%,
+    #d6249f 65%,
+    #285AEB 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Telegram (blue + white) 
+.sgpc-footer .sgpc-telegram:hover {
+  background: linear-gradient(135deg,
+    #ffffff 0%,
+    #229ED9 45%,
+    #0088CC 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+} */
+
+/* YouTube (red + white) */
+.sgpc-footer .sgpc-yt:hover {
+  background: linear-gradient(135deg,
+    #ffffff 0%,
+    #FF0000 45%,
+    #CC0000 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Google Play (multi-color) */
+.sgpc-footer .sgpc-playstore:hover {
+  background: linear-gradient(45deg,
+    #00A0FF,
+    #00E676,
+    #FFD700,
+    #FF3D00);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Mobile */
+@media (max-width: 576px) {
+  .sgpc-footer .sgpc-social-icons a {
+    font-size: 26px;
+    margin: 0 10px;
+  }
+}
+</style>
+<!-- ===================== END FOOTER ===================== -->
