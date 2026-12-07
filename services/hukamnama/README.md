@@ -38,14 +38,14 @@ where the day would otherwise be held `held_no_match` (the same unmatched page 3
 minutes). It publishes the **corpus** run, never SGPC's spelling, only when all hold: a run of whole
 corpus lines starting on a verse within one Ang has exactly the page's word count; at most 2 words
 differ (1 when the page has fewer than 40 words; a page under 20 words never qualifies); each
-differing word is identical once the nine vowel signs ਾ ਿ ੀ ੁ ੂ ੇ ੈ ੋ ੌ are removed (consonants,
+differing word is identical once the nine vowel signs (`ਾ ਿ ੀ ੁ ੂ ੇ ੈ ੋ ੌ`) are removed (consonants,
 independent vowels, virama, nukta, tippi, bindi and addak must match); exactly one run of that word
 count in the Ang window comes within 3 differing words of the page; and the run passes the same
 composition-end and heading rules as an exact match. The marquee veto then runs as usual. The day
 is `decided_by = auto-variant`, its `reason` lists each word (source vs corpus, with the line id),
 and a `published_variant` alert tells the owner, who can `correct` it. Push treats it like any
 published day; `decided_by` and `reason` never reach a public surface. Examples: 6 Dec 2026 (Ang
-722, SGPC's ਐਸੇ for ਐਸੈ, lines 31072-31092) and 10 Nov 2026 (Ang 678, ਨਾਨਕੁ for ਨਾਨਕ, lines
+722, SGPC's `ਐਸੇ` for `ਐਸੈ`, lines 31072-31092) and 10 Nov 2026 (Ang 678, `ਨਾਨਕੁ` for `ਨਾਨਕ`, lines
 29432-29442).
 
 The locate key (`hukamnama/locate.py`) is: NFC; drop zero-width characters; read U+0A51 (udaat) as
