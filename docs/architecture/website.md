@@ -288,6 +288,14 @@ of its own.
 - **The OpenAPI description is the contract file.** `frontend/src/pages/openapi/hukamnama.json.ts`
   serves `contract/hukamnama.openapi.json` byte for byte at `/openapi/hukamnama.json`; the page
   and `llms.txt` link it, so it can never drift from the contract the API is tested against.
+- **`/apis.json` lists the API for directories.** `frontend/src/pages/apis.json.ts` writes an
+  [APIs.json](https://apisjson.org) 0.23 index: the Hukamnama API (on the launch switch), its
+  OpenAPI file, docs, terms, privacy page and support address. API directories such as APIs.io
+  read it to list the API from what we state rather than what a crawler infers. It names only
+  public HTTPS URLs on `gurbanisoul.com` and its subdomains: no staging host, platform origin,
+  owner route or the Knowledge Base's internal `/api`, no person's name and no Gurmukhi; the
+  `test_apis_json_states_only_public_facts` gate holds that. Change `MODIFIED` in the file when
+  what it says changes.
 - **The example record is a real day's, without the text.** Its ids and `range_sha256` are the
   record for 2026-11-11, and the gate re-computes that hash from the corpus. Every text field in
   it is `"…"`: no line of Gurbani is typed into the page or shown in a code font.
