@@ -69,12 +69,18 @@ A published day carries the whole shabad, line by line.
 Join the `gurmukhi` of every line with a newline, take the SHA-256 of the UTF-8 bytes, and compare
 it with `range_sha256`. If they differ, show nothing: late is better than wrong.
 
+Send a `User-Agent` that names your app, as below.
+
 ```python
 import hashlib
 import json
 import urllib.request
 
-with urllib.request.urlopen("https://api.gurbanisoul.com/v1/hukamnama/today") as res:
+req = urllib.request.Request(
+    "https://api.gurbanisoul.com/v1/hukamnama/today",
+    headers={"User-Agent": "my-app/1.0"},  # name your app; a blank or library default may be refused
+)
+with urllib.request.urlopen(req, timeout=30) as res:
     day = json.load(res)
 
 if day["status"] == "published":
