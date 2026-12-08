@@ -6,7 +6,8 @@
 // index.json). requests.json is [{ "path": "/v1/hukamnama/today", "now": "2026-11-11T02:00:00Z",
 // "method": "GET", "headers": {…} }] ("method" and "headers" optional). Each request goes through the real handler (src/core.js `handle`) with a
 // bucket that reads those files, so the generated spec describes what is served, not what
-// someone remembers. No network, no dependencies.
+// someone remembers. Every answer with an ETag is asked for again with `If-None-Match` set to it
+// (`revalidated`). No network, no dependencies.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -34,6 +35,14 @@ for (const r of JSON.parse(input)) {
   const res = await handle(new Request("https://api.gurbanisoul.com" + r.path, { method: r.method ?? "GET", headers: r.headers ?? {} }),
     { BUCKET: bucket }, new Date(r.now));
   const text = await res.text();
+  // Ask again with the ETag just served: a 200 must then answer 304 with no body (the spec says so).
+  let revalidated = null;
+  if (res.headers.has("ETag")) {
+    const again = await handle(new Request("https://api.gurbanisoul.com" + r.path,
+      { method: r.method ?? "GET", headers: { ...(r.headers ?? {}), "If-None-Match": res.headers.get("ETag") } }),
+      { BUCKET: bucket }, new Date(r.now));
+    revalidated = { status: again.status, empty: (await again.text()) === "" };
+  }
   out.push({
     path: r.path,
     status: res.status,
@@ -41,6 +50,7 @@ for (const r of JSON.parse(input)) {
     etag: res.headers.has("ETag"),
     cors: res.headers.get("Access-Control-Allow-Origin"),
     retry_after: res.headers.get("Retry-After"),
+    revalidated,
     body: text ? JSON.parse(text) : null,
   });
 }
