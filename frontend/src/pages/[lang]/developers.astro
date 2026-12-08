@@ -91,7 +91,9 @@ const fields: { names: string[]; key: MessageKey }[] = [
 const curl = `curl ${V1}/hukamnama/today`;
 const python = `import json, urllib.request
 
-day = json.load(urllib.request.urlopen("${V1}/hukamnama/today"))
+req = urllib.request.Request("${V1}/hukamnama/today",
+                             headers={"User-Agent": "my-app/1.0"})
+day = json.load(urllib.request.urlopen(req, timeout=30))
 if day["status"] == "published":
     print(day["citation"])
     for line in day["lines"]:
