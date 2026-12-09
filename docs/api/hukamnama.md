@@ -141,7 +141,7 @@ An error is JSON with `error` (a few words), `code` and `request_id`.
 | Status | `code` | When |
 |---|---|---|
 | 400 | `invalid_request` | the date is not a real YYYY-MM-DD date, or `limit` is not 1 to 30 |
-| 404 | `not_found` | a date after today in Amritsar or before 2026-11-01, or an unknown path |
+| 404 | `not_found` | a date after today in Amritsar or before 2026-11-01, or an unknown path (the bare host, `GET /`, redirects to the Developers page instead) |
 | 405 | `method_not_allowed` | anything but `GET`, `HEAD` or `OPTIONS` |
 | 429 | `rate_limited` | too many requests from one address; wait for `Retry-After` |
 | 503 | `unavailable` | the API cannot read its files; nothing is served rather than something unproved |

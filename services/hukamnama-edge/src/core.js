@@ -30,6 +30,8 @@ export const INDEX = PREFIX + "index.json";
 export const EARLIEST = "2026-11-01";      // the archive is permanent: any date from here to today
 export const DEFAULT_LIMIT = 7;
 export const MAX_LIMIT = 30;
+// Where a person (or a crawler) who opens the bare host is sent: the page that documents this API.
+export const DOCS_URL = "https://gurbanisoul.com/en/developers";
 
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;      // Amritsar is a fixed UTC+05:30: no DST
 const EXPECTED_BY_UTC = "T00:00:00+00:00";            // 05:30 IST on the Amritsar date, in UTC
@@ -320,6 +322,15 @@ export async function handle(request, env, now = new Date()) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (isOriginPath(path)) return toOrigin(request, env);
+
+  // The bare host has no resource of its own: send readers to the documentation, permanently, so a
+  // browser, a directory link or a search engine lands on the Developers page instead of a 404.
+  if (path === "/" && (request.method === "GET" || request.method === "HEAD")) {
+    return new Response(null, {
+      status: 301,
+      headers: { ...SECURITY, Location: DOCS_URL, "Cache-Control": "public, max-age=86400" },
+    });
+  }
 
   const isRead = path === "/v1/hukamnama" || path.startsWith("/v1/hukamnama/") || path === "/v1/status";
   if (!isRead) return fail(request, 404, "not_found", "not found");
