@@ -76,6 +76,21 @@ class SpecTests(unittest.TestCase):
         self.assertEqual([s["url"] for s in self.doc["servers"]], ["https://api.gurbanisoul.com"])
         self.assertEqual(self.doc["info"]["termsOfService"], "https://gurbanisoul.com/en/developers#terms")
 
+    def test_it_names_a_contact_and_its_terms_without_claiming_a_licence(self):
+        info = self.doc["info"]
+        site = (REPO / "frontend" / "src" / "site.ts").read_text(encoding="utf-8")
+        self.assertEqual(info["contact"]["email"], re.search(r'SUPPORT_EMAIL = "([^"]+)"', site).group(1))
+        self.assertEqual(info["contact"]["url"], "https://gurbanisoul.com/en/developers")
+        self.assertEqual(self.doc["externalDocs"]["url"], "https://gurbanisoul.com/en/developers")
+        # The licence points at the published terms; no SPDX licence is claimed for the text or the English layer.
+        self.assertEqual(info["license"], {"name": "Gurbani Soul API terms of use", "url": info["termsOfService"]})
+        self.assertNotIn("identifier", info["license"])
+
+    def test_every_route_documents_revalidation(self):
+        # The generator proves each 200 answers 304 to its own ETag; here: the spec says so on every route.
+        for path, item in self.doc["paths"].items():
+            self.assertIn("304", item["get"]["responses"], f"{path} does not document 304")
+
     def test_the_routes_are_the_workers(self):
         core = (REPO / "services" / "hukamnama-edge" / "src" / "core.js").read_text(encoding="utf-8")
         self.assertEqual(sorted(self.doc["paths"]),

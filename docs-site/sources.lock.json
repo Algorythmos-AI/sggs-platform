@@ -99,7 +99,7 @@
     "gurbani-soul-ios": {
       "repository": "Algorythmos-AI/gurbani-soul-ios",
       "ref": "main",
-      "commit": "34314eba616f7a5cdd3f40714dff946cc4dbdba3",
+      "commit": "b567b8dc76cd769d2c220e8917cd1beb67d8776e",
       "alias": "ios",
       "include": [
         "docs/ios/*.md",
@@ -135,8 +135,8 @@
           "sha256": "e5cd7a34e20f905a6b4ca95883f15bf541f08e274f4788a2b2e89d407619e875"
         },
         "docs/ios/app-store-listing.md": {
-          "blob": "6fc088212e92de0d65a263e751fc6eac28f4d269",
-          "sha256": "b8392d76edabcd6e029a837a2e6dde6ae208bedab428b632a3e90f88ad25d373"
+          "blob": "4ec893d856a1e192139b878010b746acfdae9bb2",
+          "sha256": "08bc8ee889bf273efa9a115fdddae889b40834607ec46f27724013508e5de85f"
         },
         "docs/ios/device-checklist-1.4.9.md": {
           "blob": "92ad3f95cdb620257ac9cfde22b60427ccf93b2f",
@@ -211,8 +211,8 @@
           "sha256": "cee1944242c0d2575f21967b3d05f31953e239c1b00c465f629f74f572699a28"
         },
         "ios/testflight-builds.json": {
-          "blob": "5e64cb7852a5b9e43a0911adb5a4719f46e159f1",
-          "sha256": "bd769c266adedded90db73d2908a5fcb6f849c6f46ffa60f7e166f6ced1afb8c"
+          "blob": "87279b43be8347e63296ff12adc162986c349f80",
+          "sha256": "5528da9f23346e5a42ed25da10b05f7dd69f7c273c02b2b0bcbf7c257a51de29"
         },
         "ios/tests/test_ios_gates.py": {
           "blob": "80e3f3973f9eb071a5ce355ce0d572e97347af85",
@@ -243,8 +243,8 @@
           "sha256": "2c059b035782151186942756e80112ea5d942747fed3d582a7ad84d7bc557c68"
         },
         "vendor.lock.json": {
-          "blob": "5033086305a92a08a3668242273e0bb1f248a264",
-          "sha256": "d6ff34d058972b2f8d77ac07308bc8167a335ea399e3c629643dc4fab97826e4"
+          "blob": "0948fc836774181b7da4929422b10da5fa322456",
+          "sha256": "37da75160eb6b5e4b586d887a3eab2effb9cc317dd7e79326f6e2a74f9d83165"
         }
       }
     }

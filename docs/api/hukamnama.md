@@ -69,12 +69,18 @@ A published day carries the whole shabad, line by line.
 Join the `gurmukhi` of every line with a newline, take the SHA-256 of the UTF-8 bytes, and compare
 it with `range_sha256`. If they differ, show nothing: late is better than wrong.
 
+Send a `User-Agent` that names your app, as below.
+
 ```python
 import hashlib
 import json
 import urllib.request
 
-with urllib.request.urlopen("https://api.gurbanisoul.com/v1/hukamnama/today") as res:
+req = urllib.request.Request(
+    "https://api.gurbanisoul.com/v1/hukamnama/today",
+    headers={"User-Agent": "my-app/1.0"},  # name your app; a blank or library default may be refused
+)
+with urllib.request.urlopen(req, timeout=30) as res:
     day = json.load(res)
 
 if day["status"] == "published":
@@ -166,6 +172,14 @@ runs both: it publishes three sample days from the pinned corpus (one of them wi
 lets the service write its files once without and once with the English layer, sends sample
 requests through the Worker's real handler, including an empty archive and the error cases, and
 infers every schema from the answers. So the spec cannot describe a field that is not served.
+Every answer that carries an `ETag` is asked for again with that value in `If-None-Match`, and the
+generator fails unless it answers `304` with no body: that is what lets the spec list `304` on
+every route.
+
+The spec's `info` also names a contact (the support address the Developers page gives), a link to
+the Developers page (`externalDocs`), and a `license` that points at the API's terms on that page.
+It names no SPDX licence: the terms (free use, credit with the link, the Gurmukhi never altered)
+are not an open licence, and no SPDX identifier matches them.
 
 ```bash
 python3 tools/gen_hukamnama_openapi.py            # regenerate (needs db/sggs.sqlite and node)
@@ -175,5 +189,6 @@ python3 tools/gen_hukamnama_openapi.py --check    # exit 1 on any difference
 What is written by hand is one sentence per route and one per field; a served field without a
 sentence fails the generator. The Hukamnama service's tests (`tests/test_openapi.py`, run by
 `web-ci · python`) fail when the committed spec is stale, when a key the iOS app decodes stops
-being required, when the spec holds any Gurmukhi, or when the Developers page describes a field
-the API does not serve.
+being required, when the spec holds any Gurmukhi, when the Developers page describes a field
+the API does not serve, when the contact address drifts from the site's `SUPPORT_EMAIL`, or when
+a route stops documenting `304`.

@@ -14,6 +14,7 @@ import json
 import sys
 import re
 import sqlite3
+import urllib.parse
 import unittest
 from pathlib import Path
 
@@ -928,6 +929,45 @@ class DevelopersPage(unittest.TestCase):
             self.assertNotIn(word, llms)
         src = (FRONTEND / "src" / "pages" / "llms.txt.ts").read_text(encoding="utf-8")
         self.assertIn("not affiliated with SGPC", src)
+
+    def test_apis_json_states_only_public_facts(self):
+        """/apis.json (APIs.json 0.23) lists the Hukamnama API only once production serves it, points only at
+        public HTTPS pages on gurbanisoul.com and its subdomains, and holds no origin, secret, scripture or claim."""
+        if _unbuilt():
+            self.skipTest("webapp/static not built")
+        live = self._live()
+        raw = (STATIC / "apis.json").read_text(encoding="utf-8")
+        doc = json.loads(raw)
+        for key in ("aid", "name", "description", "url", "created", "modified", "specificationVersion"):
+            self.assertTrue(doc.get(key), f"apis.json lacks the mandatory `{key}`")
+        self.assertEqual(doc["specificationVersion"], "0.23")
+        self.assertEqual(doc["url"], f"{SITE}/apis.json")
+        self.assertLessEqual(doc["created"], doc["modified"])
+        self.assertEqual(len(doc["apis"]), 1 if live else 0)
+        for api in doc["apis"]:
+            for key in ("aid", "name", "description", "humanURL", "baseURL", "properties"):
+                self.assertTrue(api.get(key), f"apis.json API lacks `{key}`")
+            self.assertEqual(api["baseURL"], "https://api.gurbanisoul.com")
+            self.assertIn("not affiliated with SGPC", api["description"])
+            types = {p["type"] for p in api["properties"]}
+            self.assertTrue({"OpenAPI", "Documentation", "TermsOfService"} <= types)
+            spec = next(p["url"] for p in api["properties"] if p["type"] == "OpenAPI")
+            self.assertEqual(spec, f"{SITE}/openapi/hukamnama.json")
+        # Every URL it names: public, HTTPS, on our own domains; mail only to the support address.
+        site = (FRONTEND / "src" / "site.ts").read_text(encoding="utf-8")
+        support = re.search(r'SUPPORT_EMAIL = "([^"]+)"', site).group(1)
+        for url in re.findall(r'"((?:https?|mailto):[^"]*)"', raw):
+            if url.startswith("mailto:"):
+                self.assertEqual(url, f"mailto:{support}")
+                continue
+            host = urllib.parse.urlsplit(url).hostname or ""
+            self.assertTrue(url.startswith("https://"), f"apis.json names a non-HTTPS URL: {url}")
+            self.assertTrue(host == "gurbanisoul.com" or host.endswith(".gurbanisoul.com"), f"apis.json names {url}")
+            self.assertNotIn("staging", host)
+        for word in ("onrender.com", "vercel.app", "/owner/", "//gurbanisoul.com/api/", "localhost", "official", "the only", "AI-powered"):
+            self.assertNotIn(word, raw, f"apis.json must not mention {word!r}")
+        self.assertIsNone(re.search("[\u0A00-\u0A7F]", raw), "apis.json must hold no Gurmukhi")
+        self.assertIsNone(re.search(r"(?i)(token|secret|password|api[_-]?key)\s*[\"':=]", raw))
 
     def test_built_pages_follow_the_launch_switch(self):
         if _unbuilt():

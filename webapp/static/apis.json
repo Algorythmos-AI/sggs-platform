@@ -1,0 +1,92 @@
+{
+  "aid": "gurbanisoul.com",
+  "name": "Gurbani Soul",
+  "description": "Sri Guru Granth Sahib Ji in verbatim Gurmukhi, cited by Ang: an app for iPhone and iPad, a Knowledge Base on the web, and a free public API for the daily Hukamnama from Sri Harmandir Sahib.",
+  "image": "https://gurbanisoul.com/favicon.svg",
+  "url": "https://gurbanisoul.com/apis.json",
+  "created": "2026-12-09",
+  "modified": "2026-12-09",
+  "specificationVersion": "0.23",
+  "type": "Index",
+  "tags": [
+    "Sikhism",
+    "Gurbani",
+    "Sri Guru Granth Sahib Ji"
+  ],
+  "apis": [
+    {
+      "aid": "gurbanisoul.com:hukamnama",
+      "name": "Hukamnama · Sri Harmandir Sahib",
+      "description": "The daily Hukamnama from Sri Harmandir Sahib, Amritsar, as JSON. Each day is located by Ang from the Hukamnama SGPC publishes; every line is read from the verbatim Sri Guru Granth Sahib Ji corpus and checked against its SHA-256 before it is served. Free, read-only, with no key and no account. Gurbani Soul is not affiliated with SGPC.",
+      "humanURL": "https://gurbanisoul.com/en/developers",
+      "baseURL": "https://api.gurbanisoul.com",
+      "version": "1",
+      "tags": [
+        "Sikhism",
+        "Gurbani",
+        "Hukamnama",
+        "Religion",
+        "Free",
+        "Read-only"
+      ],
+      "properties": [
+        {
+          "type": "OpenAPI",
+          "url": "https://gurbanisoul.com/openapi/hukamnama.json",
+          "mediaType": "application/json"
+        },
+        {
+          "type": "Documentation",
+          "url": "https://gurbanisoul.com/en/developers"
+        },
+        {
+          "type": "GettingStarted",
+          "url": "https://gurbanisoul.com/en/developers#quick-start"
+        },
+        {
+          "type": "Documentation",
+          "name": "Reference",
+          "url": "https://docs.gurbanisoul.com/api/hukamnama/reference/"
+        },
+        {
+          "type": "ChangeLog",
+          "url": "https://docs.gurbanisoul.com/api/changelog/"
+        },
+        {
+          "type": "TermsOfService",
+          "url": "https://gurbanisoul.com/en/developers#terms"
+        },
+        {
+          "type": "License",
+          "name": "Gurbani Soul API terms of use",
+          "url": "https://gurbanisoul.com/en/developers#terms"
+        },
+        {
+          "type": "PrivacyPolicy",
+          "url": "https://gurbanisoul.com/en/privacy"
+        },
+        {
+          "type": "Support",
+          "url": "mailto:support@gurbanisoul.com"
+        }
+      ]
+    }
+  ],
+  "common": [
+    {
+      "type": "LlmsText",
+      "url": "https://gurbanisoul.com/llms.txt"
+    },
+    {
+      "type": "PrivacyPolicy",
+      "url": "https://gurbanisoul.com/en/privacy"
+    }
+  ],
+  "maintainers": [
+    {
+      "FN": "Gurbani Soul support",
+      "email": "support@gurbanisoul.com",
+      "url": "https://gurbanisoul.com/en/support"
+    }
+  ]
+}
