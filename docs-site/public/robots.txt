@@ -1,4 +1,10 @@
 User-agent: *
 Allow: /
+# On this host /api/* passes through to the live API (the page widgets call it). The API reference
+# prints endpoint paths such as /api/ang/{n}, and crawlers followed them into 400s. Keep crawlers
+# off the endpoints; every documentation page under /api/ ends in "/" and stays crawlable.
+Disallow: /api/
+Allow: /api/$
+Allow: /api/*/$
 
 Sitemap: https://docs.gurbanisoul.com/sitemap-index.xml
