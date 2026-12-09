@@ -3,6 +3,17 @@
 The format below (newest first) follows [Keep a Changelog](https://keepachangelog.com);
 entries prior to v1.1.0 are the project's original prose style and are preserved verbatim.
 
+## [1.7.12] — 2026-12-09
+
+The release that tells every Hukamnama reader the API is free, and gives search engines a sitemap of the API pages. No scripture, corpus or dataset change, and no change to any endpoint.
+
+### Added
+- **`/sitemap-api.xml`** (#511): the free-API pages (the Developers page in en/pa/fr and the Learn article on the hash), a subset of `/sitemap.xml`, so Search Console can report on them by themselves. It lists pages, never API endpoints; `robots.txt` names it on the Hukamnama launch switch. A repository gate keeps it a subset with exactly these pages.
+
+### Changed
+- **Every Hukamnama page** (#511), whether today's, a past day or a month, ends with "A free Hukamnama API · No key · No account · Read the API docs →", linking the Developers page. The line sits outside the shabad and reuses the reviewed home-page strings.
+- **Developers page title** (#511): "A free Hukamnama API · Gurbani Soul" (pa/fr signed off by the owner 2026-12-09). The sitemap builder is shared, and `/sitemap.xml` is byte-identical apart from the Developers page date.
+
 ## [1.7.11] — 2026-12-09
 
 The release that lets API directories describe the Hukamnama API from what we publish ourselves. No scripture, corpus or dataset change, and no change to any endpoint.
