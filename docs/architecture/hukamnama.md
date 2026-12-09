@@ -246,7 +246,8 @@ The edge Worker serves those files as the public API and holds no scripture. It 
 Amritsar date per request, serves a file only when its own date equals the date asked for, never
 serves a future date, and answers 503 rather than another day's text. Device registration and
 `/health` are passed to the service: to `ORIGIN_URL`, the service's own https origin, when it is set
-(required for a Custom Domain, which has nothing behind its hostname), otherwise to the same URL. The routes, caching and errors are on
+(required for a Custom Domain, which has nothing behind its hostname), otherwise to the same URL. The bare host (`GET /`) answers a permanent redirect to the Developers page;
+every other unknown path is 404. The routes, caching and errors are on
 [the Hukamnama API](../api/hukamnama.md) page.
 
 One temporary exception, for the iOS app only (2026-12-03): iOS 1.7.7 ignores `pending.latest`, so
