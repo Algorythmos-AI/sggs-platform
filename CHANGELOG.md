@@ -3,6 +3,15 @@
 The format below (newest first) follows [Keep a Changelog](https://keepachangelog.com);
 entries prior to v1.1.0 are the project's original prose style and are preserved verbatim.
 
+## [1.7.13] — 2026-12-09
+
+The release that ships two crawler fixes and a docs fix to production. No scripture, corpus or dataset change, and no change to any endpoint or the API contract.
+
+### Fixed
+- **The bare `api.gurbanisoul.com`** (#514): `GET`/`HEAD /` now answers `301` to the Developers page instead of a JSON 404 (Search Console's one "Not found"). Every other unknown path stays 404. Already live since 2026-12-09: the edge Worker is deployed by hand, not by this pipeline (version `e7359f03`).
+- **Docs crawl errors** (#515): Googlebot pulled endpoint paths such as `/api/ang/{n}` from the try-it widget on docs `/api/` and got 400s from the API pass-through (six "Blocked due to other 4xx" entries). The docs `robots.txt` now keeps crawlers off `/api/` endpoints and still allows every documentation page, all of which end in `/`.
+- **API reference snippets** (#516) call `https://gurbanisoul.com/api/...` instead of `https://example.com/...`. The reference renders from a copy of the spec with the production server; `contract/openapi.json` keeps its relative server, which the try-it widget needs.
+
 ## [1.7.12] — 2026-12-09
 
 The release that tells every Hukamnama reader the API is free, and gives search engines a sitemap of the API pages. No scripture, corpus or dataset change, and no change to any endpoint.
