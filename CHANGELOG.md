@@ -3,6 +3,18 @@
 The format below (newest first) follows [Keep a Changelog](https://keepachangelog.com);
 entries prior to v1.1.0 are the project's original prose style and are preserved verbatim.
 
+## [1.7.11] — 2026-12-09
+
+The release that lets API directories describe the Hukamnama API from what we publish ourselves. No scripture, corpus or dataset change, and no change to any endpoint.
+
+### Added
+- **`/apis.json`** (#507): an APIs.json 0.23 index of the public Hukamnama API (spec, docs, quick start, reference, changelog, terms, privacy, support). Every link is an https gurbanisoul.com page; a repository test keeps origin hosts, owner routes and personal names out of it.
+
+### Changed
+- **Hukamnama OpenAPI description** (#507): names a contact (support@gurbanisoul.com and the developers page), links the terms of use as the licence (no SPDX identifier is claimed), adds a summary and the docs link, and documents `304 Not Modified` on every route. The generator now proves each ETag'd answer revalidates to an empty 304. Contract version stays 1.0.0.
+- **Developers docs** (#505): the Python snippets send a User-Agent, and the API host no longer blocks Python's default client (a host-scoped Cloudflare rule; known issue C2 closed).
+- **Wiki:** weekly refresh and sibling docs pins (#501, #504, #506).
+
 ## [1.7.10] — 2026-12-07
 
 The release that lets the Hukamnama service publish a day on its own when SGPC's page differs from the Granth by a vowel sign. No scripture, corpus or dataset change.
