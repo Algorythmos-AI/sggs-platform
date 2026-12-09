@@ -205,7 +205,7 @@ language every morning, so they have their own, `/sitemap-hukamnama.xml`, built 
 - The dates come from the API's `GET /v1/hukamnama/index` (every published day, no text); an API
   without that route is asked for its latest 30 instead. A date after the Amritsar date at that
   moment is never listed, whatever the API says.
-- `robots.txt` (`frontend/src/pages/robots.txt.ts`) names this sitemap only once production serves it: the same launch switch as the Developers page (`HUKAMNAMA_LIVE`). `llms.txt` gains its Hukamnama section on the same switch.
+- `robots.txt` (`frontend/src/pages/robots.txt.ts`) names this sitemap only once production serves it: the same launch switch as the Developers page (`HUKAMNAMA_LIVE`). On that switch it also names `/sitemap-api.xml`, a static list of the free-API pages (the Developers page in each language and the Learn article on the hash; see `docs/website/README.md`). `llms.txt` gains its Hukamnama section on the same switch.
 - The same list gives each page its **previous and next published day**, as links labelled with
   those days' dates (no new words to translate). Unpublished days are skipped. If the list cannot
   be read the page is shown without the links.
@@ -317,6 +317,10 @@ All of these follow `HUKAMNAMA_LIVE` (`frontend/src/hukamnama.ts`), so none appe
   (`MarketingNav.astro`), the Hukamnama page and the Developers page in the footer's Product column
   (`MarketingFooter.astro`), and one card on the home page (`[lang]/index.astro`) that also links
   the Developers page. These links carry no prefetch: the page is rendered per request.
+- **Every Hukamnama page** (today, a dated day, a month) ends with one line offering the free API,
+  "A free Hukamnama API · No key · No account · Read the API docs", linking the Developers page
+  (`hk-shell.astro`, outside the shabad). It reuses the home page API band's reviewed strings
+  (`home.api.*`), so it adds nothing to translate.
 - **The Knowledge Base** (#431): a "Hukamnama" page in the Read row (Reader, Nitnem, Index,
   Hukamnama) and a link in the footer beside Support and Privacy (`Base.astro`). The Knowledge Base
   is English only, so both open `/en/hukamnama`, without prefetch.

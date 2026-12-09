@@ -1136,6 +1136,25 @@ class SitemapInvariants(unittest.TestCase):
                 return
         self.fail("robots.txt not found")
 
+    def test_api_sitemap_is_a_subset_of_the_sitemap_and_follows_the_launch_switch(self):
+        """/sitemap-api.xml lists the free-API pages (Developers + the hash article) in every language they
+        are built in, only once the Hukamnama is launched; every URL is also in /sitemap.xml, no URL is an
+        API endpoint, and robots.txt names it exactly when it is non-empty."""
+        live = bool(json.loads((ROOT / "gateway" / "routes.json").read_text(encoding="utf-8"))
+                    .get("production", {}).get("hukamnama_api"))
+        full = {_norm_url(el.text) for el in ET.parse(STATIC / "sitemap.xml").getroot().iter(f"{SITEMAP_NS}loc")}
+        api = [_norm_url(el.text) for el in ET.parse(STATIC / "sitemap-api.xml").getroot().iter(f"{SITEMAP_NS}loc")]
+        self.assertEqual(len(api), len(set(api)), "duplicate <loc> in sitemap-api.xml")
+        self.assertLessEqual(set(api), full, f"sitemap-api.xml lists pages /sitemap.xml does not: {sorted(set(api) - full)}")
+        wanted = {u for u in full if u.rstrip("/").endswith(("/developers", "/learn/how-the-daily-hukamnama-is-verified"))}
+        self.assertEqual(set(api), wanted if live else set())
+        for u in api:
+            self.assertTrue(u.startswith(_norm_url(SITE + "/")) and "/v1/" not in u and not u.endswith(".json"), u)
+        robots = (STATIC / "robots.txt").read_text(encoding="utf-8")
+        self.assertEqual(f"Sitemap: {SITE}/sitemap-api.xml" in robots, live)
+        if live:
+            self.assertTrue(any(u.endswith("/en/developers") for u in api), "the English Developers page is missing")
+
     def test_learn_routes_present(self):
         root = ET.parse(STATIC / "sitemap.xml").getroot()
         locs = {_norm_url(el.text) for el in root.iter(f"{SITEMAP_NS}loc")}

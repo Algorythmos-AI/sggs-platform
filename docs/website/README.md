@@ -1,7 +1,7 @@
 ---
 title: "The website — gurbanisoul.com"
 description: "The public website gurbanisoul.com: domains, languages and redirects, SEO, Open Graph images, security headers, imagery, screenshots, Contribute and the gates."
-covers: "frontend/src/pages/[lang]/index.astro, frontend/src/pages/sitemap.xml.ts, frontend/src/pages/rss.xml.ts, frontend/src/pages/ang/**, frontend/src/pages/og/**, frontend/src/pages/robots.txt.ts, frontend/src/pages/llms.txt.ts"
+covers: "frontend/src/pages/[lang]/index.astro, frontend/src/pages/sitemap.xml.ts, frontend/src/pages/sitemap-api.xml.ts, frontend/src/sitemap.ts, frontend/src/pages/rss.xml.ts, frontend/src/pages/ang/**, frontend/src/pages/og/**, frontend/src/pages/robots.txt.ts, frontend/src/pages/llms.txt.ts"
 sidebar:
   order: 4
 ---
@@ -124,7 +124,7 @@ SEO/social/PWA block is a shared component, **`frontend/src/components/Seo.astro
   once the app is live (`APP_STORE_LIVE`) — the `apple-itunes-app` Smart App Banner.
 
 `og:image` defaults to the page's OG card (`/og/v2/<slug>.png`, see **OG images** below).
-`frontend/src/pages/robots.txt.ts` (it names the Hukamnama sitemap too, once the Hukamnama is launched, and `llms.txt.ts` beside it writes a plain map of the site with the rules for quoting) points crawlers at the canonical host and names `/sitemap.xml`, which
+`frontend/src/pages/robots.txt.ts` (it names the Hukamnama sitemap and the free-API sitemap too, once the Hukamnama is launched, and `llms.txt.ts` beside it writes a plain map of the site with the rules for quoting) points crawlers at the canonical host and names `/sitemap.xml`, which
 is now **generated** (see **Routes, sitemap & RSS**). `Base.astro` derives its canonical/OG from
 `Astro.url.pathname` so every Knowledge Base page is self-consistent without per-page props.
 
@@ -145,6 +145,12 @@ pages carry no `hreflang`. A Learn article has alternates only in the languages 
   are listed once in `routes.ts` (unprefixed) and expand to one URL per enabled language; each lists
   the same language alternates and `x-default` its page's `<head>` carries. Knowledge Base URLs name
   only themselves (`en`). The bare `/` is not in the sitemap: it is a language chooser.
+  The `<urlset>` itself is written by `frontend/src/sitemap.ts`, shared with the next one.
+- **`frontend/src/pages/sitemap-api.xml.ts`** emits `/sitemap-api.xml`: the pages about the free
+  Hukamnama API (`routes.ts` `API_PAGE_PATHS`: the Developers page in each language and the Learn
+  article on its hash). Every URL is also in `/sitemap.xml`; the file exists so Search Console can
+  report on these pages by themselves. It lists pages, never API endpoints, and stays empty (and
+  unnamed in `robots.txt`) until the Hukamnama is launched. `SitemapInvariants` checks all of this.
 - **`frontend/src/pages/rss.xml.ts`** emits `/rss.xml` ("Gurbani Soul — Learn"): every
   non-draft Learn article, newest first. `RssInvariants` checks it parses and links to the site.
 - The old `frontend/public/sitemap.xml` was deleted (Astro forbids a public file colliding with a

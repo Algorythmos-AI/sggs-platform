@@ -75,7 +75,7 @@ const pageRoutes: Route[] = [
   { path: "/privacy",      lastmod: "2026-12-06", changefreq: "yearly",  priority: 0.4, og: "privacy" },
   { path: "/support",      lastmod: LASTMOD, changefreq: "yearly",  priority: 0.5, og: "support" },
   { path: "/contribute",   lastmod: "2026-12-06", changefreq: "yearly",  priority: 0.4, og: "contribute" },
-  { path: DEVELOPERS_PATH, lastmod: "2026-12-06", changefreq: "monthly", priority: 0.5, og: "developers" },
+  { path: DEVELOPERS_PATH, lastmod: "2026-12-09", changefreq: "monthly", priority: 0.5, og: "developers" },
   ...learnRoutes,
 ];
 
@@ -113,3 +113,12 @@ export const ogForPath = (p: string): string => {
 
 // The share-card URL for an OG slug. "v2" is the cache key link-preview services fetch by.
 export const ogImagePath = (slug: string): string => `/og/v2/${slug}.png`;
+
+// The pages for people who build with the free Hukamnama API: the Developers page and the Learn
+// article that explains the hash it serves. /sitemap-api.xml lists them (a subset of /sitemap.xml,
+// so Search Console can report on them on their own). Empty until the Hukamnama is launched,
+// because the Developers page is noindex until then.
+export const API_PAGE_PATHS: string[] = [DEVELOPERS_PATH, "/learn/how-the-daily-hukamnama-is-verified"];
+export const apiRoutes: Route[] = HUKAMNAMA_LIVE
+  ? routes.filter((r) => API_PAGE_PATHS.some((p) => r.path.endsWith(p)))
+  : [];
