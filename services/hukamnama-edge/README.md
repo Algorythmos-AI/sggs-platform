@@ -19,6 +19,7 @@ the pushes, and the API keeps answering while that process restarts.
 | `GET /v1/hukamnama/index` | every published day, newest first: date, Ang, `range_sha256`, `published_at`; no text |
 | `GET /v1/status` | today's status, its publication time, the latest published date, `scripture_sha256` |
 | `PUT`/`DELETE /v1/devices/<token>`, `GET /health` | passed to the service unchanged |
+| `GET`/`HEAD /` | `301` to the Developers page, `https://gurbanisoul.com/en/developers` (cached a day) |
 
 Anything else is 404 and never reaches the service.
 

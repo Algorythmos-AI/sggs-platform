@@ -263,8 +263,29 @@ test("writes to the read API are refused", async () => {
 test("unknown paths are 404 and never reach the service", async () => {
   let called = 0;
   const env = { BUCKET: bucket([]), ORIGIN_FETCH: async () => { called += 1; return new Response("x"); } };
-  for (const path of ["/", "/v1", "/v1/hukamnamas", "/admin", "/v1/webpush/abc", "/healthz"]) {
+  for (const path of ["/v1", "/v1/hukamnamas", "/admin", "/v1/webpush/abc", "/healthz", "/index.html"]) {
     assert.equal((await get(path, env)).res.status, 404, path);
+  }
+  assert.equal(called, 0);
+});
+
+test("the bare host redirects permanently to the Developers page; other methods on it stay 404", async () => {
+  let called = 0;
+  const env = { BUCKET: bucket([]), ORIGIN_FETCH: async () => { called += 1; return new Response("x"); } };
+  for (const method of ["GET", "HEAD"]) {
+    const res = await handle(new Request("https://api.gurbanisoul.com/", { method }), env, AFTER);
+    assert.equal(res.status, 301, method);
+    assert.equal(res.headers.get("Location"), "https://gurbanisoul.com/en/developers");
+    assert.equal(res.headers.get("Cache-Control"), "public, max-age=86400");
+    assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
+  }
+  // a query string on the root does not change where it goes, and is not carried along
+  const q = await handle(new Request("https://api.gurbanisoul.com/?utm=x"), env, AFTER);
+  assert.equal(q.status, 301);
+  assert.equal(q.headers.get("Location"), "https://gurbanisoul.com/en/developers");
+  for (const method of ["POST", "PUT", "DELETE"]) {
+    const res = await handle(new Request("https://api.gurbanisoul.com/", { method }), env, AFTER);
+    assert.equal(res.status, 404, method);
   }
   assert.equal(called, 0);
 });

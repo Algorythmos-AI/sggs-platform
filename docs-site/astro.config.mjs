@@ -33,6 +33,7 @@ import { rehypeLangPa } from './plugins/rehype-lang-pa.mjs';
 import { SIDEBAR } from './sidebar.mjs';
 import { FEATURES, PDFS } from './plugins/features.mjs';
 import { API_REFERENCES } from './plugins/paths.mjs';
+import { referenceSchema } from './plugins/reference-specs.mjs';
 import { buildPdfs } from './scripts/build-pdfs.mjs';
 
 // The commit this build documents: CI passes PUBLIC_DOCS_COMMIT; locally, git. Emitted as
@@ -90,7 +91,8 @@ export default defineConfig({
         // API and the public Hukamnama API. Operation labels are each spec's short `summary`, with a GET badge.
         starlightOpenAPI(API_REFERENCES.map((r) => ({
           base: r.base,
-          schema: `../${r.spec}`,
+          // rendered from a copy with the production server, so snippets don't say example.com
+          schema: referenceSchema(r),
           sidebar: { label: r.label, collapsed: true, operations: { labels: 'summary', badges: true } },
         }))),
       ],
