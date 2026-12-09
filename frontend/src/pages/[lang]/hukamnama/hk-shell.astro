@@ -19,6 +19,7 @@ import { localizeHref } from "../../../i18n/paths";
 import { learnHref } from "../../../i18n/content";
 import { useT } from "../../../i18n/t";
 import { ogImagePath } from "../../../routes";
+import { DEVELOPERS_PATH } from "../../../hukamnama";
 import { CONTRIBUTE_MODE } from "../../../contribute";
 
 export const getStaticPaths = localeStaticPaths;
@@ -116,6 +117,9 @@ const stringsJson = JSON.stringify(strings).replace(/</g, "\\u003c");
         {CONTRIBUTE_MODE !== "off" && (
           <p class="hk-give">{t("hukamnama.contribute")} <a href={localizeHref("/contribute", lang)} data-ev="contribute_click" data-ev-source="hukamnama">{t("contributeBand.cta")}<span aria-hidden="true">&nbsp;→</span></a></p>
         )}
+        {/* The free API, offered to every reader of the day's Hukamnama (outside the shabad; only
+            strings already reviewed for the home page's API band are used). */}
+        <p class="hk-api"><strong>{t("home.api.title")}</strong> · {t("home.api.chipNoKey")} · {t("home.api.chipNoAccount")} · <a href={localizeHref(DEVELOPERS_PATH, lang)} data-ev="api_band_click" data-ev-source="hukamnama">{t("home.api.docs")}<span aria-hidden="true">&nbsp;→</span></a></p>
         <p>{t("hukamnama.credit")}</p>
         <p><a href={learnHref(lang, "how-the-daily-hukamnama-is-verified")}>{t("hukamnama.verifyNote")}</a></p>
       </footer>

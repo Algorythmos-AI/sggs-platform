@@ -3,3 +3,4 @@ Allow: /
 
 Sitemap: https://gurbanisoul.com/sitemap.xml
 Sitemap: https://gurbanisoul.com/sitemap-hukamnama.xml
+Sitemap: https://gurbanisoul.com/sitemap-api.xml
