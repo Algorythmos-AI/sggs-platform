@@ -73,7 +73,7 @@ const pageRoutes: Route[] = [
   { path: "/raag-clock",   lastmod: LASTMOD, changefreq: "monthly", priority: 0.6, og: "raag-clock" },
   { path: "/divergence",   lastmod: LASTMOD, changefreq: "monthly", priority: 0.4, og: "divergence" },
   { path: "/privacy",      lastmod: "2026-12-24", changefreq: "yearly",  priority: 0.4, og: "privacy" },
-  { path: "/support",      lastmod: LASTMOD, changefreq: "yearly",  priority: 0.5, og: "support" },
+  { path: "/support",      lastmod: "2026-12-24", changefreq: "yearly",  priority: 0.5, og: "support" },
   { path: "/contribute",   lastmod: "2026-12-06", changefreq: "yearly",  priority: 0.4, og: "contribute" },
   { path: DEVELOPERS_PATH, lastmod: "2026-12-09", changefreq: "monthly", priority: 0.5, og: "developers" },
   ...learnRoutes,
