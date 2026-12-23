@@ -443,9 +443,7 @@ class Sender:
             return
         if self._tripped(day.isoformat()) or any(s in ("queued", "inflight") for _, s, _ in states):
             return                                       # deletions wait for an untripped, finished run
-        for t, s, _ in states:
-            if s == "gone":
-                self.store.delete_device(t, now)
+        self.store.delete_gone(day, now)
 
     def prune(self, now: datetime) -> int:
         return self.store.prune_devices(now - PRUNE_AFTER, now)
@@ -458,9 +456,12 @@ def send_loop(sender: Sender, stop: threading.Event, now=clock.utcnow, every: fl
         try:
             if sender.store.paused() is None:      # the owner's pause switch: nothing is sent
                 sender.tick(t)
-            if last_prune != t.date():
-                last_prune = t.date()
-                sender.prune(t)
         except Exception:
             log.exception("send tick failed")
+        if last_prune != t.date():             # on its own: failing sends must not stop the clean-up
+            last_prune = t.date()
+            try:
+                sender.prune(t)
+            except Exception:
+                log.exception("device clean-up failed")
         stop.wait(every)

@@ -3,6 +3,7 @@ keeps the day's counts, and never makes a day arrive twice. No scripture DB or p
 import logging
 import sqlite3
 import tempfile
+import threading
 import unittest
 from datetime import date, timedelta
 from unittest import mock
@@ -201,6 +202,101 @@ class ForgetTests(unittest.TestCase):
         with mock.patch.object(Store, "_forget", side_effect=RuntimeError), self.assertRaises(RuntimeError):
             self.store.delete_device(A, NOW)
         self.assertIsNotNone(self.store.device(A))
+
+    def settle(self, now):
+        try:
+            from hukamnama.push import Sender
+        except ImportError:
+            self.skipTest("push deps not installed")
+        Sender(self.store, None)._settle(DAY, now)
+
+    def test_a_gone_token_does_not_take_its_replacement_with_it(self):
+        """The old token's 410 arrives, the day is still running, and the phone rotates its token."""
+        later = NOW + timedelta(minutes=5)
+        self.put(A)
+        self.had(A, state="gone", status="410 Unregistered")
+        self.put(B, later, replaces=A)
+        self.settle(later + timedelta(minutes=5))
+        self.assertIsNotNone(self.store.device(B))
+        self.assertNotIn(A, self.dump())
+        self.assertEqual(self.store.send_stats(DAY), {"gone": 1})
+
+    def test_off_and_on_during_a_push_that_ends_gone_keeps_the_new_registration(self):
+        self.in_flight_then_off()
+        self.put(A, NOW + timedelta(seconds=1))
+        self.store.finish_send(A, DAY.isoformat(), "gone", "410 Unregistered", NOW)
+        self.settle(NOW + timedelta(minutes=1))
+        self.assertIsNotNone(self.store.device(A))
+
+    def test_settling_still_deletes_a_gone_token(self):
+        self.put(A)
+        self.had(A, state="gone", status="410 Unregistered")
+        self.settle(NOW + timedelta(minutes=1))
+        self.assertIsNone(self.store.device(A))
+        self.assertNotIn(A, self.dump())
+
+    def test_a_push_never_tried_is_not_remembered(self):
+        """Turned off between the claim and the request: a later slot the same day is still due."""
+        self.in_flight_then_off()
+        self.store.finish_send(A, DAY.isoformat(), "failed", "skipped", NOW)
+        self.assertEqual(self.rows(), [])
+        self.put(A)
+        self.assertEqual(self.store.enqueue(DAY, [A], NOW), 1)
+
+    def test_rotation_drops_a_queued_push_the_old_token_already_had(self):
+        self.put(A)
+        self.put(B)
+        self.had(A)
+        self.store.enqueue(DAY, [B], NOW)
+        self.put(B, replaces=A)
+        self.assertEqual(self.store.send(B, DAY)["state"], "sent")
+        self.assertEqual(self.store.claim_due(NOW, 10, NOW), [])
+
+    def test_rotation_keeps_a_queued_push_the_old_token_missed(self):
+        self.put(A)
+        self.put(B)
+        self.had(A, state="failed", status="400 BadDeviceToken")
+        self.store.enqueue(DAY, [B], NOW)
+        self.put(B, replaces=A)
+        self.assertEqual(self.store.send(B, DAY)["state"], "queued")
+
+    def test_the_clean_up_finds_rows_by_token(self):
+        """Not by state: that read every queued row once per removed token."""
+        seen = []
+        self.put(A)
+        self.had(A)
+        self.store._con.set_trace_callback(seen.append)
+        self.store.delete_device(A, NOW)
+        self.store._con.set_trace_callback(None)
+        writes = [q for q in seen if "sends" in q and "state" in q.split("WHERE")[-1]]
+        self.assertTrue(writes)
+        for q in writes:
+            plan = " ".join(r[3] for r in self.store._x("EXPLAIN QUERY PLAN " + q))
+            self.assertIn("token=?", plan)
+
+    def test_rows_are_not_written_in_token_order(self):
+        """Row order survives the rename, so token order would link one phone's days."""
+        toks = [f"{i:064x}" for i in range(64)]
+        for t in toks:
+            self.put(t)
+        self.store.enqueue(DAY, toks, NOW)
+        self.assertNotEqual([r[0] for r in self.store._x("SELECT token FROM sends ORDER BY rowid")], toks)
+
+    def test_the_daily_clean_up_runs_even_when_sending_fails(self):
+        try:
+            from hukamnama.push import send_loop
+        except ImportError:
+            self.skipTest("push deps not installed")
+        stop, pruned = threading.Event(), []
+        sender = mock.Mock(store=self.store)
+        sender.tick.side_effect = RuntimeError("apns")
+        sender.prune.side_effect = lambda t: (pruned.append(t), stop.set())
+        guard = threading.Timer(3, stop.set)
+        guard.start()
+        self.addCleanup(guard.cancel)
+        with self.assertLogs("hukamnama", "ERROR"):
+            send_loop(sender, stop, now=lambda: NOW, every=0.01)
+        self.assertEqual(pruned, [NOW])
 
     def test_the_http_client_never_logs_the_token_url(self):
         """httpx logs request URLs at INFO, and an APNs URL ends in the token."""

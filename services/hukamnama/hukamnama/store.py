@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import random
 import sqlite3
 import threading
 from contextlib import contextmanager
@@ -97,7 +98,8 @@ class Store:
         with self._lock:
             self._con.execute("PRAGMA journal_mode=WAL")
             self._con.execute("PRAGMA synchronous=FULL")
-            self._con.execute("PRAGMA secure_delete=ON")     # a removed token's bytes are zeroed, not just unlinked
+            self._con.execute("PRAGMA secure_delete=ON")     # zeroes a removed token in the main file; the -wal
+                                                             # keeps older pages until it is overwritten
             self._con.executescript(SCHEMA)
 
     def _x(self, sql: str, args: tuple = ()) -> list[tuple]:
@@ -323,6 +325,9 @@ class Store:
                 else:
                     self._recall(con, replaces, now)
                 con.execute("DELETE FROM devices WHERE token = ?", (replaces,))
+                # A day the old token had is not sent again to the new one, even if already queued.
+                con.execute("DELETE FROM sends WHERE token = ? AND +state = 'queued' AND amritsar_date IN "
+                            "(SELECT amritsar_date FROM sends WHERE token = ? AND +state = 'sent')", (token, replaces))
                 con.execute("UPDATE OR IGNORE sends SET token = ? WHERE token = ? "
                             "AND state NOT IN ('queued','inflight')", (token, replaces))
                 self._forget(con, replaces, now)             # in flight, or a day the new token already has
@@ -341,10 +346,11 @@ class Store:
         For ``MARK_DAYS`` the stand-in is a one-way mark of token and day, so a reader who turns
         the notification off and on again is not sent the same day twice (``_recall``). Older rows
         get a random one that nothing can match. A row not sent yet is deleted. One being sent
-        right now is closed; ``finish_send`` writes the real result on its mark."""
-        con.execute("DELETE FROM sends WHERE token = ? AND state = 'queued'", (token,))
+        right now is closed; ``finish_send`` writes the real result on its mark. ``+state`` keeps
+        SQLite on the primary key: by the state index it would read every queued row."""
+        con.execute("DELETE FROM sends WHERE token = ? AND +state = 'queued'", (token,))
         con.execute("UPDATE sends SET state='failed', last_status='device removed' "
-                    "WHERE token = ? AND state = 'inflight'", (token,))
+                    "WHERE token = ? AND +state = 'inflight'", (token,))
         for (d,) in con.execute("SELECT amritsar_date FROM sends WHERE token = ? AND amritsar_date >= ?",
                                 (token, _mark_cutoff(now).isoformat())).fetchall():
             con.execute("UPDATE OR IGNORE sends SET token = ? WHERE token = ? AND amritsar_date = ?",
@@ -354,7 +360,7 @@ class Store:
     @staticmethod
     def _recall(con: sqlite3.Connection, token: str, now: datetime) -> None:
         """A device is back: give it the recent days it already had. A ``gone`` day comes back as
-        ``failed`` (still not retried), so settling that day cannot delete the new registration."""
+        ``failed`` (still not retried); ``delete_gone`` protects the new registration as well."""
         first = _mark_cutoff(now)
         for i in range(MARK_DAYS + 2):                       # up to tomorrow in UTC: Amritsar is ahead
             d = (first + timedelta(days=i)).isoformat()
@@ -403,6 +409,20 @@ class Store:
             self._forget(con, token, now)
         return n > 0
 
+    def delete_gone(self, day: date, now: datetime) -> int:
+        """Delete the devices Apple reported gone on ``day``, except one registered since that
+        answer: the row may have come from a token this one replaced, or from before the reader
+        turned the notification off and on again. Checked and deleted in one transaction."""
+        with self._tx() as con:
+            gone = [r[0] for r in con.execute(
+                "SELECT s.token FROM sends s JOIN devices d ON d.token = s.token "
+                "WHERE s.amritsar_date = ? AND s.state = 'gone' AND d.registered_at <= s.updated_at",
+                (day.isoformat(),))]
+            for tok in gone:
+                con.execute("DELETE FROM devices WHERE token = ?", (tok,))
+                self._forget(con, tok, now)
+        return len(gone)
+
     def device(self, token: str) -> dict | None:
         rows = self._x("SELECT token, env, mode, schedule, scripture_sha256, created_at, registered_at, suspect_days "
                        "FROM devices WHERE token = ?", (token,))
@@ -438,8 +458,10 @@ class Store:
     def enqueue(self, day: date, tokens: list[str], now: datetime) -> int:
         """Queue ``day`` for each token in ONE transaction; a token already queued or sent for the
         day is left alone (at-least-once, never twice by design), and one whose device was removed
-        since the caller listed it is not written back."""
+        since the caller listed it is not written back. Written in random order: row order outlives
+        the token (``_forget``), and token order would let one phone's days be matched up."""
         t = _iso(now)
+        tokens = random.sample(tokens, len(tokens))
         with self._lock:
             con = self._con
             con.execute("BEGIN IMMEDIATE")
@@ -500,13 +522,13 @@ class Store:
     def finish_send(self, token: str, day: str, state: str, status: str, now: datetime,
                     next_at: datetime | None = None) -> None:
         """Record a claimed row's outcome. If the device was removed while its push was in flight,
-        the outcome goes on its day mark, so the day still counts it; a retry is dropped instead."""
+        the outcome goes on its day mark, so the day still counts it; a retry, or a push never tried, is dropped instead."""
         t = _iso(now)
         sql = "UPDATE sends SET state=?, last_status=?, next_at=?, updated_at=? WHERE token=? AND amritsar_date=?"
         args = (state, status, _iso(next_at) if next_at else t, t)
         with self._tx() as con:
             if con.execute(sql, (*args, token, day)).rowcount == 0:
-                if state == "queued":
+                if state == "queued" or status == "skipped":
                     self._drop_mark(con, token, day)
                 else:
                     con.execute(sql, (*args, _mark(token, day), day))

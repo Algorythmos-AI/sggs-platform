@@ -231,9 +231,11 @@ schedule and the corpus fingerprint, and there is no access log.
 
 When a device goes (turned off, token rotated, reported gone by Apple, or unused for 180 days), its
 token goes from the send rows too, in the same transaction. The finished rows stay, so the day's
-counts and the circuit breaker still add up, but under a stand-in: for two days a one-way hash of
+counts and the circuit breaker still add up, but under a stand-in: for a few days a one-way hash of
 the token and the date, which only that same token can match, so turning the notification off and on
-again never sends a day twice; after that, a random value. A push already on its way when the reader
+again never sends a day twice; after that, a random value (changed at a start or
+by the daily clean-up, so later while sending is off). A phone whose token Apple rotates while a push
+to the old one is in flight may receive that day twice. A push already on its way when the reader
 turns it off may still arrive; its result is counted the same way. Every start, and once a day while
 sending is on, the service also clears any token left by an older version. The
 [state backup](../process/runbooks/hukamnama-service.md#state-backup-litestream-to-r2), where it is

@@ -184,8 +184,8 @@ start. `push.py`:
 - Devices neither re-registered nor delivered to for 180 days are pruned (the app re-registers
   when opened; a delivered push counts as alive).
 - **Forgetting a device** (`Store._forget`): however a device goes, its token leaves `sends` with it.
-  Finished rows keep the day's counts under `off:<sha256 of date and token>` for 2 days, so off and
-  on again cannot send a day twice, then `anon:<random>`. `forget_removed_devices` clears tokens left
+  Finished rows keep the day's counts under `off:<sha256 of date and token>` for a few days (`MARK_DAYS`;
+  longer while sending is off), so off and on again cannot send a day twice, then `anon:<random>`. `forget_removed_devices` clears tokens left
   by older versions at every start; it logs only how many.
 
 ## Owner tools
