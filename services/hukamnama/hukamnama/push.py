@@ -445,10 +445,10 @@ class Sender:
             return                                       # deletions wait for an untripped, finished run
         for t, s, _ in states:
             if s == "gone":
-                self.store.delete_device(t)
+                self.store.delete_device(t, now)
 
     def prune(self, now: datetime) -> int:
-        return self.store.prune_devices(now - PRUNE_AFTER)
+        return self.store.prune_devices(now - PRUNE_AFTER, now)
 
 
 def send_loop(sender: Sender, stop: threading.Event, now=clock.utcnow, every: float = 15.0) -> None:

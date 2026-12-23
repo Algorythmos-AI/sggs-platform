@@ -460,6 +460,45 @@ class PushTests(unittest.TestCase):
         self.assertIsNotNone(self.store.device(TOK[0]))                    # delivered: alive
         self.assertIsNone(self.store.device(TOK[1]))
 
+    def test_off_and_on_again_never_sends_the_day_twice(self):
+        """The row that proves a day was sent outlives the token. The clearest case is a reader who
+        turns it back on with a later time: that slot is still ahead."""
+        self.publish()
+        self.register([TOK[0]])
+        self.drain()
+        self.store.delete_device(TOK[0], PUB + timedelta(minutes=10))
+        self.assertEqual(self.store.send_stats(DAY), {"sent": 1})
+        self.register([TOK[0]], "scheduled", [{"from_utc": 0, "slot_utc_min": 180}], at=PUB + timedelta(minutes=11))
+        self.assertEqual(self.plan(TOK[0], PUB + timedelta(minutes=12)).delivery, "sent")
+        self.drain(utc(2026, 11, 9, 3, 1))
+        self.assertEqual(self.collapse_ids(TOK[0]), ["hukamnama-2026-11-09"])
+
+    def test_turned_off_while_the_push_is_in_flight(self):
+        self.publish()
+        self.register([TOK[0]])
+        orig = self.fake.__call__
+
+        def racing(req):
+            self.store.delete_device(TOK[0], PUB)
+            return orig(req)
+        self.apns.client = httpx.Client(transport=httpx.MockTransport(racing))
+        self.drain()
+        self.assertEqual(self.store.send_stats(DAY), {"sent": 1})
+        self.assertEqual([t for t, *_ in self.store.send_states(DAY) if t == TOK[0]], [])
+
+    def test_a_gone_token_is_forgotten_and_still_counted(self):
+        self.publish()
+        self.register([TOK[0], TOK[1]])
+        self.fake.script[TOK[0]] = [(410, {"reason": "Unregistered", "timestamp": int(PUB.timestamp() * 1000)})]
+        self.drain()
+        self.assertIsNone(self.store.device(TOK[0]))
+        self.assertEqual(self.store.send_stats(DAY), {"gone": 1, "sent": 1})
+        states = self.store.send_states(DAY)
+        self.assertNotIn(TOK[0], [t for t, *_ in states])
+        self.register([TOK[0], TOK[2]], at=PUB - timedelta(hours=1))         # back; TOK[2] makes the day settle again
+        self.drain(PUB + timedelta(minutes=5))
+        self.assertIsNotNone(self.store.device(TOK[0]))
+
     # -- the plan the app is told (PUT /v1/devices) ------------------------------------------
     def plan(self, tok, now):
         return plan_for_device(self.store, self.store.device(tok), now)

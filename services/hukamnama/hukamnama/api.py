@@ -7,7 +7,7 @@
   GET /health                        poller liveness + today's status (for the dead-man check)
   PUT /v1/devices/<token>            opt a device in (body: devices.parse_registration); the answer
                                      says what today means for it (push.plan_for_device)
-  DELETE /v1/devices/<token>         opt it out: the row is deleted
+  DELETE /v1/devices/<token>         opt it out: the row and every copy of the token are deleted
 
 A held day is reported as ``pending`` to readers: nothing that failed the gate is ever served.
 """
@@ -360,7 +360,7 @@ def make_handler(state: State):
             if not state.limiter.allow(self._client()):
                 self._send(429, {"error": "slow down"}, headers={"Retry-After": "60"})
                 return
-            gone = state.store.delete_device(token)
+            gone = state.store.delete_device(token, state.now())
             self._send(200 if gone else 404, {"ok": gone}, cache="no-store")
 
     return Handler
