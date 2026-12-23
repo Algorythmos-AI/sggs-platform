@@ -58,6 +58,8 @@
   },
   "overrides": {
     "form-data": "4.0.6",
-    "fflate": "0.7.5"
+    "fflate": "0.7.5",
+    "domutils": "^4.0.3",
+    "es-toolkit": "^1.53.1"
   }
 }
