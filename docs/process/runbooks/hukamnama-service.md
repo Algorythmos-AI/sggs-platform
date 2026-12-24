@@ -119,11 +119,19 @@ it on. Staging first, then production, each in this order:
    and refuses to start without it.
 3. `python3 -m hukamnama audio status` lists what is kept. The log says `audio <date>: stored`. The
    archive fills in newest first, about one day a minute.
-4. Check the answer a player depends on: `206`, and `content-range: bytes 0-1/<size>`.
+4. Check the two answers a player depends on, against that environment's Worker (for staging, set
+   `API` to the address `wrangler deploy` printed): `206` with `content-range: bytes 0-1/<size>`, then
+   `200` with the whole size in `content-length`.
 
    ```bash
-   curl -s -D - -o /dev/null -r 0-1 "$(curl -s https://api.gurbanisoul.com/v1/hukamnama/today | python3 -c 'import json,sys; print(json.load(sys.stdin)["audio"]["url"])')"
+   API=https://api.gurbanisoul.com
+   URL=$(curl -s "$API/v1/hukamnama?limit=1" | python3 -c 'import json,sys; print(json.load(sys.stdin)["items"][0]["audio"]["url"])')
+   curl -s -D - -o /dev/null -r 0-1 "$URL"
+   curl -sI "$URL"
    ```
+
+Only the Worker adds the `audio` block. The service's own `/v1/hukamnama/…`, which TestFlight builds on
+staging read directly, never carries it.
 
 To take recordings away:
 

@@ -15,12 +15,13 @@ from hukamnama import __main__ as cli
 from hukamnama import audio as mod
 from hukamnama.audio import (INDEX, PREFIX, Audio, Head, Limits, Refused, Source, audio_url, check, from_env,
                              mp3_seconds)
-from hukamnama.corpus import Resolution
-from hukamnama.public import DirSink
+from hukamnama.alerts import NtfyAlerts
+from hukamnama.corpus import Resolution, open_ro, resolution_for_range, scripture_sha256
+from hukamnama.public import DirSink, Publisher
 from hukamnama.r2 import CONTENT_TYPE as JSON_TYPE
 from hukamnama.r2 import FILE_TIMEOUT, TIMEOUT, MultiSink
 from hukamnama.store import Store
-from tests.helpers import utc
+from tests.helpers import DB, needs_db, utc
 from tests.test_r2 import Opener, sink
 
 DAY, PREV = date(2026, 12, 24), date(2026, 12, 23)
@@ -232,12 +233,14 @@ class KeeperTests(unittest.TestCase):
         for d in (PREV, DAY):
             self.source.put(d, mp3(), modified=T - timedelta(hours=2))
         k = self.keeper()
-        k.tick(T)                                                                 # today's is kept first …
-        self.assertIn("refused", self.run_minutes(k, 3, start=T + timedelta(minutes=1)))     # … its twin is not
-        self.assertEqual(list(self.index()["days"]), [DAY.isoformat()])
+        self.assertEqual(k.tick(T), "stored")                                     # today's is asked for first …
+        self.assertIn("refused", self.run_minutes(k, 3, start=T + timedelta(minutes=1)))     # … then its twin
+        self.assertEqual(self.index()["days"], {})                                # and neither can be trusted
+        self.run_minutes(k, 60, start=T + timedelta(minutes=5))
+        self.assertEqual(sum(c[0] == "GET" for c in self.source.calls), 2)
         self.assertIn("identical to the recording of 2026-12-24", self.store._x(
             "SELECT note FROM audio_days WHERE day = ?", (PREV.isoformat(),))[0][0])
-        self.assertEqual(self.alerts, [])                                         # an older day never rings
+        self.assertEqual(self.alerts, [(DAY.isoformat(), "audio_refused")])       # today rings; an older day never
 
     def test_a_recording_first_filed_under_the_wrong_day_still_reaches_its_own(self):
         """Only what another day serves now counts as its recording, not a file since replaced or hidden."""
@@ -257,6 +260,17 @@ class KeeperTests(unittest.TestCase):
                 self.source.put(DAY, mp3(fill=7), modified=T - timedelta(hours=1))
                 self.run_minutes(k, 5, start=T + timedelta(minutes=5))
                 self.assertIn(DAY.isoformat(), self.index()["days"])
+
+    def test_a_stale_file_in_the_morning_does_not_cost_yesterday_its_own(self):
+        self.store.hold(DAY, T, "owner", "later", overwrite=True)
+        self.publish(PREV)
+        self.source.put(PREV, mp3(), modified=T - timedelta(days=1))
+        k = self.keeper()
+        k.tick(T)
+        self.store.publish(DAY, RES, "f" * 64, T, "owner", overwrite=True)
+        self.source.put(DAY, mp3(), modified=T - timedelta(hours=1))
+        self.assertEqual(k.tick(T + timedelta(minutes=1)), "refused")
+        self.assertEqual(list(self.index()["days"]), [PREV.isoformat()])
 
     def test_errors_are_retried_and_a_day_with_none_says_so_once(self):
         k = self.keeper()
@@ -399,9 +413,47 @@ class KeeperTests(unittest.TestCase):
             k.loop(stop, every=0)
         self.assertEqual(len(seen), 3)
 
-    def test_the_public_day_files_never_notice(self):
-        self.stored()
-        self.assertEqual(self.store.meta_keys("public:"), [])
+    @needs_db
+    def test_it_shares_a_store_and_a_bucket_with_the_real_publisher(self):
+        """Neither deletes, rewrites or purges the other's, through a pause and a resume."""
+        con = open_ro(DB)
+        self.addCleanup(con.close)
+        fp = scripture_sha256(con)
+        res = resolution_for_range(con, 29237, 29247)
+        self.store.publish(DAY, res, fp, T, "owner", overwrite=True)
+        publisher = Publisher(self.store, con, fp, self.sink)
+        k = self.stored()
+        publisher.sync()
+        day_file = f"{self.sink.root}/v1/hukamnama/{DAY.isoformat()}.json"
+        with open(day_file, "rb") as f:
+            text = f.read()
+        index, files, digest = self.index(), self.files(), self.store.get_meta(mod.INDEX_META)
+        self.assertEqual(list(index["days"]), [DAY.isoformat()])
+        publisher.sync(force=True)
+        self.assertEqual((self.index(), self.files(), self.store.get_meta(mod.INDEX_META)), (index, files, digest))
+        self.store.pause(T, "owner", "test")
+        publisher.sync(); k.tick(T)
+        self.assertFalse(os.path.exists(day_file))
+        self.assertEqual((self.index()["days"], self.files()), ({}, files))
+        self.store.resume(T, "owner", "test")
+        publisher.sync(); k.tick(T)
+        self.assertEqual(self.index(), index)
+        with open(day_file, "rb") as f:
+            self.assertEqual(f.read(), text)
+
+    def test_the_owners_phone_gets_the_alert(self):
+        sent = []
+
+        class Ok(io.BytesIO):
+            status = 200
+        hook = NtfyAlerts("https://ntfy.sh/" + "-".join(["hk", "a1b2c3d4e5f6g7h8"]), "staging",
+                          opener=lambda req, timeout: sent.append(json.loads(req.data)) or Ok())
+        self.source.put(DAY, b"<html>" * 5000, modified=T - timedelta(hours=1))
+        Audio(self.store, self.sink, True, source=self.source, limits=SMALL, alert=hook).tick(T)
+        self.assertEqual(len(sent), 1)
+        self.assertIn("today's recording was refused", sent[0]["title"])
+        self.assertIn("The Hukamnama itself is published", sent[0]["message"])
+        self.assertEqual(sent[0]["priority"], 3)
 
 
 class WiringTests(unittest.TestCase):

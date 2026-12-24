@@ -17,7 +17,8 @@ more days. Older published days without a recording are filled in one a minute.
 
 What is refused: a redirect, anything over the size limit, a short read, a file that is still
 being uploaded (it must be ten minutes old, or unchanged two minutes apart), a body that is not
-MPEG audio from end to end, an implausible length, and a recording identical to another day's.
+MPEG audio from end to end, an implausible length, and a recording identical to another day's
+(found while filling in an older day, neither day keeps it: either may be the wrong one).
 A refused or missing recording leaves the day without audio; the text is unaffected.
 
 Withdrawal. The index is the switch readers see. Off, or while the service is paused, it says so
@@ -321,9 +322,13 @@ class Audio:
             return "unchanged", None
         self._set(key, seen_tag=REFUSED + head.tag)     # until it has passed every check
         seconds = check(body, self.limits)
-        twin = self.store._x("SELECT day FROM audio_days WHERE sha256 = ? AND day != ?", (sha, key))
-        if twin:
-            raise Refused(f"identical to the recording of {twin[0][0]}")
+        twin = self.store._x("SELECT day, tag FROM audio_days WHERE sha256 = ? AND day != ?", (sha, key))
+        for other, tag in twin:
+            if other > key:                             # an older day filled in later: either may be the wrong one
+                self._set(other, file=None, sha256=None, tag=None, seen_tag=REFUSED + tag,
+                          note=f"identical to the recording of {key}")
+                log.warning("audio %s: withdrawn, identical to the recording of %s", other, key)
+            raise Refused(f"identical to the recording of {other}")
         self._set(key, seen_tag=None)
         file = f"{key}-{sha[:16]}.mp3"
         # recorded before it is written: whatever happens next, delete_all knows about it
