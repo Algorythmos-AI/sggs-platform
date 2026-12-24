@@ -321,7 +321,7 @@ class Audio:
             return "unchanged", None
         self._set(key, seen_tag=REFUSED + head.tag)     # until it has passed every check
         seconds = check(body, self.limits)
-        twin = self.store._x("SELECT day FROM audio_objects WHERE sha256 = ? AND day != ?", (sha, key))
+        twin = self.store._x("SELECT day FROM audio_days WHERE sha256 = ? AND day != ?", (sha, key))
         if twin:
             raise Refused(f"identical to the recording of {twin[0][0]}")
         self._set(key, seen_tag=None)

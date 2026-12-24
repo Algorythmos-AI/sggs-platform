@@ -239,6 +239,25 @@ class KeeperTests(unittest.TestCase):
             "SELECT note FROM audio_days WHERE day = ?", (PREV.isoformat(),))[0][0])
         self.assertEqual(self.alerts, [])                                         # an older day never rings
 
+    def test_a_recording_first_filed_under_the_wrong_day_still_reaches_its_own(self):
+        """Only what another day serves now counts as its recording, not a file since replaced or hidden."""
+        for how in ("replaced", "hidden"):
+            with self.subTest(how):
+                self.setUp()
+                self.publish(PREV)
+                self.source.put(PREV, mp3(fill=7), modified=T - timedelta(days=1))
+                k = self.keeper()
+                self.run_minutes(k, 2)                                            # PREV holds DAY's recording
+                if how == "replaced":
+                    self.source.put(PREV, mp3(fill=8), modified=T - timedelta(hours=2))
+                    k._set(PREV.isoformat(), next_at=T.isoformat())
+                    self.run_minutes(k, 2, start=T + timedelta(minutes=2))
+                else:
+                    k.hide(PREV, T, "owner", "it is the next day's")
+                self.source.put(DAY, mp3(fill=7), modified=T - timedelta(hours=1))
+                self.run_minutes(k, 5, start=T + timedelta(minutes=5))
+                self.assertIn(DAY.isoformat(), self.index()["days"])
+
     def test_errors_are_retried_and_a_day_with_none_says_so_once(self):
         k = self.keeper()
         self.source.fail = OSError("HTTP 500")
