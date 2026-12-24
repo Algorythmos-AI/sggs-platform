@@ -115,6 +115,21 @@ class MukhwakParserTests(unittest.TestCase):
             c = parse_mukhwak(text)
             self.assertEqual(c.body_words[-1], kept, msg=tail)
 
+    def test_reads_the_13_december_marquee_that_ends_on_a_bare_refrain_label(self):
+        # Ang 634 was held: sgpc.net left out the danda after ਰਹਾਉ, so the weekday stayed in the opening.
+        c = parse_mukhwak(fixture("sgpc-home-2026-12-13.html"))
+        self.assertEqual((c.amritsar_date, c.ang), (date(2026, 12, 13), 634))
+        self.assertEqual(c.body_words[-3:], ("ਕੋ", "ਨਾਹੀ", "ਰਹਾਉ"))      # the weekday goes, ਰਹਾਉ stays
+        self.assertEqual(len(c.body_words), 16)
+
+    def test_only_the_refrain_label_may_stand_before_the_weekday(self):
+        page = fixture("sgpc-home-2026-12-13.html")
+        for tail in ("ਰਹਾਉ ਗੁਰ ਐਤਵਾਰ", "ਗੁਰ ਐਤਵਾਰ", "ਗੁਰ ਰਹਾਉ ਐਤਵਾਰ"):
+            text = page.replace("ਰਹਾਉ\nਐਤਵਾਰ", tail)
+            self.assertNotEqual(text, page)
+            self.assertEqual(parse_mukhwak(text).body_words[-1], "ਐਤਵਾਰ", msg=tail)
+        self.assertEqual(parse_mukhwak(page.replace("ਰਹਾਉ\nਐਤਵਾਰ", "ਰਹਾਉ")).body_words[-1], "ਰਹਾਉ")
+
     def test_reads_the_29_november_marquee(self):
         c = parse_mukhwak(home_2026_11_29())
         self.assertEqual((c.amritsar_date, c.ang), (date(2026, 11, 29), 609))

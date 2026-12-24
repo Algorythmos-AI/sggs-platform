@@ -84,7 +84,8 @@ sources are read, with an honest User-Agent, `Cache-Control: no-cache` and ETags
   is not waited for. The marquee ends with a date line; its weekday is cut before the comparison
   by position (one word ending the text after the last verse-ending danda and before the first
   comma), not from a list of spellings, so no verse word can be cut (`sources.py`, #446, after
-  three weekday spellings held days in November). Its opening may start on the range's first
+  three weekday spellings held days in November). The one other tail it accepts is `ਰਹਾਉ` plus the
+  weekday, printed without a danda (13 Dec 2026): the weekday goes and `ਰਹਾਉ` is still compared. Its opening may start on the range's first
   verse or on any printed heading line before it, such as a Vaar's salok label (#430).
 
 BaniDB is not used: its terms allow personal, non-commercial use only.
@@ -129,7 +130,9 @@ differ (1 when the page has fewer than 40 words; a page under 20 words never qua
 differing word is identical once the nine vowel signs (`ਾ ਿ ੀ ੁ ੂ ੇ ੈ ੋ ੌ`) are removed (consonants,
 independent vowels, virama, nukta, tippi, bindi and addak must match); exactly one run of that word
 count in the Ang window comes within 3 differing words of the page; and the run passes the same
-composition-end and heading rules as an exact match. The marquee veto then runs as usual. The day
+composition-end and heading rules as an exact match. The marquee veto then runs, word
+for word: the opening must equal the corpus, or equal hs.sgpc.net's own spelling of that run, so that
+SGPC's two pages agree (16 Dec 2026, Ang 608). The day
 is `decided_by = auto-variant`, its `reason` lists each word (source vs corpus, with the line id),
 and a `published_variant` alert tells the owner, who can `correct` it. Push treats it like any
 published day; `decided_by` and `reason` never reach a public surface. Examples: 6 Dec 2026 (Ang

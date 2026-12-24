@@ -340,3 +340,57 @@ class VariantMorningTests(unittest.TestCase):
         self.fetch.pages[HS_URL] = HS_6.replace("ਐਸੇ ਰੰਗਿ", "ਐਮੇ ਰੰਗਿ")
         self.run_minutes(30, start=T6 + timedelta(minutes=7))
         self.assertIn("changed_after_publish", self.alerts)
+
+
+@needs_db
+class FalseVetoMorningTests(unittest.TestCase):
+    """13 and 16 Dec 2026, replayed from the pages the service archived: both days were held by the
+    sgpc.net veto although SGPC's two pages named the same shabad."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.con = open_ro(DB)
+        cls.fp = scripture_sha256(cls.con)
+
+    def morning(self, dd, start, minutes, hs=None, home=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            store, alerts = Store(f"{tmp}/state.sqlite"), []
+            pages = {HS_URL: hs or fixture(f"hs-2026-12-{dd}.html"),
+                     MUKHWAK_URL: home or fixture(f"sgpc-home-2026-12-{dd}.html")}
+            engine = Engine(store, self.con, self.fp, FakeFetcher(pages),
+                            alert_hook=lambda d, k, x, approve=None: alerts.append(k))
+            for m in range(minutes):
+                engine.tick(start + timedelta(minutes=m))
+            return store.decision(date(2026, 12, dd)), alerts
+
+    def test_13_december_publishes(self):
+        d, alerts = self.morning(13, utc(2026, 12, 13, 0, 14), 60)
+        self.assertEqual((d["status"], d["decided_by"]), ("published", "auto"))
+        self.assertEqual(d["resolution"]["ang"], 634)
+        self.assertEqual(alerts, [])                            # and the watch afterwards stays quiet
+
+    def test_16_december_publishes_the_corpus_when_both_pages_share_the_spelling(self):
+        d, alerts = self.morning(16, utc(2026, 12, 16, 0, 27), 60)
+        self.assertEqual((d["status"], d["decided_by"]), ("published", "auto-variant"))
+        self.assertEqual(d["resolution"]["ang"], 608)
+        self.assertTrue(d["resolution"]["opening_gurmukhi"].startswith("ਕਿਸੁ ਹਉ ਜਾਚੀ ਕਿਸ ਆਰਾਧੀ"))   # the corpus's
+        self.assertEqual(alerts, ["published_variant"])
+
+    def test_a_correct_marquee_agrees_with_a_variant_page_too(self):
+        home = fixture("sgpc-home-2026-12-16.html").replace("ਕਿਸ ਹਉ ਜਾਚੀ ਕਿਸੁ ਆਰਾਧੀ", "ਕਿਸੁ ਹਉ ਜਾਚੀ ਕਿਸ ਆਰਾਧੀ")
+        self.assertEqual(self.morning(16, utc(2026, 12, 16, 0, 27), 8, home=home)[0]["status"], "published")
+
+    def test_a_spelling_only_the_marquee_has_still_holds(self):
+        page = fixture("sgpc-home-2026-12-16.html")
+        for a, b in (("ਕਿਸ ਹਉ ਜਾਚੀ ਕਿਸੁ", "ਕਿਸੁ ਹਉ ਜਾਚੀ ਕਿਸੁ"),       # one page's spelling, one the corpus's
+                     ("ਸਭੁ ਕੋ", "ਸਭਿ ਕੋ"),                                 # a vowel sign hs.sgpc.net does not have
+                     ("ਵਡੇਰਾ", "ਵਡੇਮਾ")):                                    # a consonant
+            home = page.replace(a, b)
+            self.assertNotEqual(home, page)
+            d, alerts = self.morning(16, utc(2026, 12, 16, 0, 27), 8, home=home)
+            self.assertEqual((d["status"], alerts), ("held", ["held_veto"]), msg=b)
+
+    def test_an_exact_day_gets_no_tolerance_from_the_veto(self):
+        home = fixture("sgpc-home-2026-12-13.html").replace("ਅਪਨੇ ਸੁਖ", "ਅਪਨੈ ਸੁਖ")
+        d, _ = self.morning(13, utc(2026, 12, 13, 0, 14), 8, home=home)
+        self.assertEqual(d["status"], "held")

@@ -152,7 +152,7 @@ class Engine:
         veto = self._candidate(MUKHWAK_URL, parse_mukhwak, "mukhwak", day, now)
         if veto is not None:
             self.store.observe(day, "mukhwak", now, "candidate", cand_key=veto.key(), structure=veto.structure)
-            if not agrees(res, veto, self.con):
+            if not agrees(res, veto, self.con, variant):
                 reason = f"sgpc.net disagrees: {disagreement(res, veto, self.con)}"
                 if variant is not None:
                     reason += f" ({variant.reason()})"
@@ -185,12 +185,14 @@ class Engine:
             return TickResult("watching")
         cand = self._candidate(HS_URL, parse_hs, "hs", day, now)
         res_key = decided["resolution"] and "{first_line_id}-{last_line_id}-{range_sha256}".format(**decided["resolution"])
+        variant = None
         if cand is not None:
             res = resolve(self.con, cand)
             if isinstance(res, NoMatch) and decided["decided_by"] == AUTO_VARIANT:
                 # the variant page itself, unchanged, still resolves to what was published
                 v = resolve_variant(self.con, cand)
-                res = v.resolution if isinstance(v, Variant) else res
+                if isinstance(v, Variant):
+                    res, variant = v.resolution, v
             key = res.key() if isinstance(res, Resolution) else None
             self.store.observe(day, "hs", now, "candidate" if key else "no_match", cand_key=cand.key(),
                                res_key=key, structure=cand.structure)
@@ -199,6 +201,8 @@ class Engine:
         veto = self._candidate(MUKHWAK_URL, parse_mukhwak, "mukhwak", day, now)
         if veto is not None:
             res = Resolution(**decided["resolution"])
-            if not agrees(res, veto, self.con):
+            if variant is not None and variant.resolution.key() != res.key():
+                variant = None                         # the page moved on: compare with the corpus only
+            if not agrees(res, veto, self.con, variant):
                 self._alert(day, "veto_after_publish", f"sgpc.net shows Ang {veto.ang}", now)
         return TickResult("watching")

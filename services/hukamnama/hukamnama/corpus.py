@@ -348,24 +348,46 @@ def _nearest(cand: Candidate, window: list[Line], lw: list[list[str]], target: l
     return NearMatch(first, last, diffs)
 
 
-def agrees(res: Resolution, veto: Candidate, con: sqlite3.Connection) -> bool:
-    """Does a veto source (the sgpc.net marquee: Ang + opening words) agree with a resolution?"""
+def _openings(res: Resolution, con: sqlite3.Connection, need: int,
+              variant: Variant | None = None) -> list[tuple[int, list[str]]]:
+    """(start line id, words) for every place the marquee's opening may begin: it drops its heading up
+    to the first ॥ and keeps the rest, so that is any printed heading line of the range (ਸਲੋਕ ਮਃ ੪ ॥ in
+    a Vaar) or the first verse. With ``variant``, the verse words read as hs.sgpc.net printed them."""
+    rng = lines_in_range(con, res.first_line_id, res.last_line_id)
+    lw = [words(x.gurmukhi) for x in rng]
+    first = next(k for k, x in enumerate(rng) if x.id == res.opening_line_id)
+    if variant is not None:                 # diffs count from the first verse, as the page does
+        at = [(k, p) for k in range(first, len(rng)) for p in range(len(lw[k]))]
+        for n, source, corpus, line_id in variant.diffs:
+            k, p = at[n]
+            if rng[k].id != line_id or lw[k][p] != corpus:
+                raise ValueError("variant does not belong to this resolution")
+            lw[k][p] = source
+    out = []
+    for k in range(first + 1):
+        body: list[str] = []
+        for line in lw[k:]:
+            body.extend(line)
+            if len(body) >= need:
+                break
+        out.append((rng[k].id, body))
+    return out
+
+
+def agrees(res: Resolution, veto: Candidate, con: sqlite3.Connection, variant: Variant | None = None) -> bool:
+    """Does a veto source (the sgpc.net marquee: Ang + opening words) agree with a resolution?
+
+    Word for word, against the corpus. On a variant day (``variant``) it also agrees when it equals
+    the run exactly as hs.sgpc.net printed it: SGPC's two pages then say the same thing, and those
+    spellings already passed every rule of the variant tier (16 Dec 2026, Ang 608: both pages have ਕਿਸ
+    … ਕਿਸੁ for the corpus's ਕਿਸੁ … ਕਿਸ). No other difference is tolerated, not even a vowel sign."""
     if not (veto.ang - ANG_SLACK_BEFORE <= res.ang <= veto.ang + ANG_SLACK_AFTER):
         return False
-    rng = lines_in_range(con, res.first_line_id, res.last_line_id)
     want = list(veto.body_words)
-    # The marquee drops its heading up to the first ॥ and keeps the rest, so its opening can begin
-    # on any printed heading line of the range (ਸਲੋਕ ਮਃ ੪ ॥ in a Vaar) or on the first verse.
-    starts = [k for k, x in enumerate(rng) if x.id <= res.opening_line_id]
-    for k in starts:
-        body: list[str] = []
-        for x in rng[k:]:
-            body.extend(words(x.gurmukhi))
-            if len(body) >= len(want):
-                break
-        if body[:len(want)] == want:
-            return True
-    return False
+    readings = _openings(res, con, len(want))
+    if variant is not None:
+        readings += _openings(res, con, len(want), variant)
+    return any(body[:len(want)] == want for _, body in readings)
 
 
 def disagreement(res: Resolution, veto: Candidate, con: sqlite3.Connection) -> str:
@@ -375,19 +397,11 @@ def disagreement(res: Resolution, veto: Candidate, con: sqlite3.Connection) -> s
     if not (veto.ang - ANG_SLACK_BEFORE <= res.ang <= veto.ang + ANG_SLACK_AFTER):
         return f"hs Ang {res.ang}, sgpc.net Ang {veto.ang}"
     want = list(veto.body_words)
-    rng = lines_in_range(con, res.first_line_id, res.last_line_id)
     best: tuple[int, int, list[str]] | None = None      # (agreeing words, start line id, words)
-    for k, x in enumerate(rng):                          # the same starts agrees() tries
-        if x.id > res.opening_line_id:
-            break
-        body: list[str] = []
-        for y in rng[k:]:
-            body.extend(words(y.gurmukhi))
-            if len(body) >= len(want):
-                break
+    for start, body in _openings(res, con, len(want)):   # the same starts agrees() tries
         n = next((i for i, (a, b) in enumerate(zip(want, body)) if a != b), min(len(want), len(body)))
         if best is None or n > best[0]:
-            best = (n, x.id, body)
+            best = (n, start, body)
     n, start, body = best
     if n < min(len(want), len(body)):
         return (f"same Ang {veto.ang}; sgpc.net opening word {n + 1}/{len(want)} {want[n]} vs {body[n]} "
