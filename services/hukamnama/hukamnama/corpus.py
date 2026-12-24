@@ -390,20 +390,26 @@ def agrees(res: Resolution, veto: Candidate, con: sqlite3.Connection, variant: V
     return any(body[:len(want)] == want for _, body in readings)
 
 
-def disagreement(res: Resolution, veto: Candidate, con: sqlite3.Connection) -> str:
+def disagreement(res: Resolution, veto: Candidate, con: sqlite3.Connection,
+                 variant: Variant | None = None) -> str:
     """Why a veto does not agree, in words the owner can check: the Ang, or the first word where
     the marquee's opening and the range's opening verse part (#406: 13 Nov 2026 held with both
     sources on Ang 682 and no words recorded)."""
     if not (veto.ang - ANG_SLACK_BEFORE <= res.ang <= veto.ang + ANG_SLACK_AFTER):
         return f"hs Ang {res.ang}, sgpc.net Ang {veto.ang}"
     want = list(veto.body_words)
-    best: tuple[int, int, list[str]] | None = None      # (agreeing words, start line id, words)
-    for start, body in _openings(res, con, len(want)):   # the same starts agrees() tries
+    # the same readings agrees() tries; the one that agrees longest names the word that really differs
+    readings = [(start, body, "corpus") for start, body in _openings(res, con, len(want))]
+    if variant is not None:
+        readings += [(start, body, "hs.sgpc.net's spelling of corpus")
+                     for start, body in _openings(res, con, len(want), variant)]
+    best: tuple[int, int, list[str], str] | None = None
+    for start, body, reading in readings:
         n = next((i for i, (a, b) in enumerate(zip(want, body)) if a != b), min(len(want), len(body)))
         if best is None or n > best[0]:
-            best = (n, start, body)
-    n, start, body = best
+            best = (n, start, body, reading)
+    n, start, body, reading = best
     if n < min(len(want), len(body)):
         return (f"same Ang {veto.ang}; sgpc.net opening word {n + 1}/{len(want)} {want[n]} vs {body[n]} "
-                f"(corpus line {start}+)")
+                f"({reading} line {start}+)")
     return f"same Ang {veto.ang}; sgpc.net opening has {len(want)} words, the range {len(body)}"

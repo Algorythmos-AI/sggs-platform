@@ -380,15 +380,39 @@ class FalseVetoMorningTests(unittest.TestCase):
         home = fixture("sgpc-home-2026-12-16.html").replace("ਕਿਸ ਹਉ ਜਾਚੀ ਕਿਸੁ ਆਰਾਧੀ", "ਕਿਸੁ ਹਉ ਜਾਚੀ ਕਿਸ ਆਰਾਧੀ")
         self.assertEqual(self.morning(16, utc(2026, 12, 16, 0, 27), 8, home=home)[0]["status"], "published")
 
-    def test_a_spelling_only_the_marquee_has_still_holds(self):
+    def test_a_spelling_only_the_marquee_has_still_holds_and_the_alert_names_it(self):
         page = fixture("sgpc-home-2026-12-16.html")
-        for a, b in (("ਕਿਸ ਹਉ ਜਾਚੀ ਕਿਸੁ", "ਕਿਸੁ ਹਉ ਜਾਚੀ ਕਿਸੁ"),       # one page's spelling, one the corpus's
-                     ("ਸਭੁ ਕੋ", "ਸਭਿ ਕੋ"),                                 # a vowel sign hs.sgpc.net does not have
-                     ("ਵਡੇਰਾ", "ਵਡੇਮਾ")):                                    # a consonant
+        for a, b, named in (
+                ("ਕਿਸ ਹਉ ਜਾਚੀ ਕਿਸੁ", "ਕਿਸੁ ਹਉ ਜਾਚੀ ਕਿਸੁ", "word 4/28 ਕਿਸੁ vs ਕਿਸ"),   # one page's, one the corpus's
+                ("ਸਭੁ ਕੋ", "ਸਭਿ ਕੋ", "word 7/28 ਸਭਿ vs ਸਭੁ"),              # a vowel sign hs.sgpc.net does not have
+                ("ਵਡੇਰਾ", "ਵਡੇਮਾ", "ਵਡੇਮਾ vs ਵਡੇਰਾ")):                       # a consonant
             home = page.replace(a, b)
             self.assertNotEqual(home, page)
             d, alerts = self.morning(16, utc(2026, 12, 16, 0, 27), 8, home=home)
             self.assertEqual((d["status"], alerts), ("held", ["held_veto"]), msg=b)
+            self.assertIn(named, d["reason"].split(" (SGPC page variant")[0])
+
+    def watch_without_hs(self, home=None):
+        """16 Dec published, then hs.sgpc.net stops answering while sgpc.net still does."""
+        with tempfile.TemporaryDirectory() as tmp:
+            alerts = []
+            fetch = FakeFetcher({HS_URL: fixture("hs-2026-12-16.html"), MUKHWAK_URL: fixture("sgpc-home-2026-12-16.html")})
+            engine = Engine(Store(f"{tmp}/state.sqlite"), self.con, self.fp, fetch,
+                            alert_hook=lambda d, k, x, approve=None: alerts.append(k))
+            start = utc(2026, 12, 16, 0, 27)
+            for m in range(60):
+                if m == 8:
+                    fetch.pages[HS_URL] = None
+                    fetch.pages[MUKHWAK_URL] = home or fetch.pages[MUKHWAK_URL]
+                engine.tick(start + timedelta(minutes=m))
+            return alerts
+
+    def test_the_watch_is_quiet_when_hs_cannot_be_read_on_a_variant_day(self):
+        self.assertEqual(self.watch_without_hs(), ["published_variant"])
+
+    def test_the_watch_still_sees_another_ang_when_hs_cannot_be_read(self):
+        other = fixture("sgpc-home-2026-12-16.html").replace("੬੦੮", "੭੦੦")
+        self.assertIn("veto_after_publish", self.watch_without_hs(home=other))
 
     def test_an_exact_day_gets_no_tolerance_from_the_veto(self):
         home = fixture("sgpc-home-2026-12-13.html").replace("ਅਪਨੇ ਸੁਖ", "ਅਪਨੈ ਸੁਖ")
