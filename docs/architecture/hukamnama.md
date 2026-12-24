@@ -230,7 +230,21 @@ publishes, `scheduled` devices at their own UTC slot. Sends are durable rows tha
 a circuit breaker stops a day's run when more than 5% of its first results are 4xx, and deletes
 nothing until a run finishes untripped. The device routes are `PUT` and `DELETE /v1/devices/<token>`;
 nothing about a reader is stored beyond the token, its APNs environment, the mode, the UTC slot
-schedule and the corpus fingerprint, and there is no access log. Which server a phone talks to is decided by the build: TestFlight
+schedule and the corpus fingerprint, and there is no access log.
+
+When a device goes (turned off, token rotated, reported gone by Apple, or unused for 180 days), its
+token goes from the send rows too, in the same transaction. The finished rows stay, so the day's
+counts and the circuit breaker still add up, but under a stand-in: for a few days a one-way hash of
+the token and the date, which only that same token can match, so turning the notification off and on
+again never sends a day twice; after that, a random value (changed at a start or
+by the daily clean-up, so later while sending is off). A phone whose token Apple rotates while a push
+to the old one is in flight may receive that day twice. A push already on its way when the reader
+turns it off may still arrive; its result is counted the same way. Every start, and once a day while
+sending is on, the service also clears any token left by an older version. The
+[state backup](../process/runbooks/hukamnama-service.md#state-backup-litestream-to-r2), where it is
+on, keeps earlier copies of the state until its own retention removes them.
+
+Which server a phone talks to is decided by the build: TestFlight
 builds use staging, App Store builds production.
 
 ## The public snapshot and the edge Worker

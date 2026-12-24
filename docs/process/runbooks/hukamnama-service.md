@@ -88,6 +88,12 @@ scratch path and compare: `render ssh <service-id>` →
 `litestream restore -config /etc/litestream.yml -integrity-check quick -o /tmp/restored.sqlite /var/data/hukamnama-state.sqlite`.
 A rotated or revoked token stops replication but not the service; the log shows the error.
 
+**Device tokens in the backup.** The state includes the push tokens. The service removes a device's
+token at once ([Push](../../architecture/hukamnama.md#push)), but the backup keeps earlier copies of
+the state until Litestream's retention removes them (`litestream.yml` sets none, so its default
+applies). Restoring an older copy can bring a removed token back in its `devices` row: restore the
+newest copy, and only when the disk is lost.
+
 ## Public snapshot: the bucket the edge Worker reads
 
 Not set up yet (staging or production). The service can write each published day as a file to an
