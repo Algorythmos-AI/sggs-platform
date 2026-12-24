@@ -102,7 +102,8 @@ gets an old day's notification.
 ## A held day
 
 `held_no_match` (the page does not equal any corpus run, and is not a one-or-two vowel-sign variant
-of exactly one run) or `held_veto` (sgpc.net shows a different Ang).
+of exactly one run) or `held_veto` (sgpc.net shows a different Ang, or an opening that is neither
+the corpus's nor, on a variant day, hs.sgpc.net's own spelling of it).
 
 A page that differs from one corpus run only by a vowel sign or two is no longer held: it is
 published from the corpus as `auto-variant` with a `published_variant` alert naming each word
