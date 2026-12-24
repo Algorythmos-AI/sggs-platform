@@ -61,6 +61,7 @@ class SpecTests(unittest.TestCase):
         line = self.schemas["Line"]
         self.assertNotIn("en", line["required"], "the English layer must be optional on a line")
         self.assertNotIn("translation", self.schemas["Hukamnama"]["required"])
+        self.assertNotIn("audio", self.schemas["Hukamnama"]["required"], "a recording can be withdrawn at any time")
         self.assertIn("gurmukhi", line["required"])
         self.assertIn("never present it as the Gurbani", line["properties"]["en"]["description"])
 
@@ -94,9 +95,10 @@ class SpecTests(unittest.TestCase):
     def test_the_routes_are_the_workers(self):
         core = (REPO / "services" / "hukamnama-edge" / "src" / "core.js").read_text(encoding="utf-8")
         self.assertEqual(sorted(self.doc["paths"]),
-                         ["/v1/hukamnama", "/v1/hukamnama/index", "/v1/hukamnama/today", "/v1/hukamnama/{date}", "/v1/status"])
+                         ["/v1/hukamnama", "/v1/hukamnama/audio/{file}", "/v1/hukamnama/index", "/v1/hukamnama/today",
+                          "/v1/hukamnama/{date}", "/v1/status"])
         for path in self.doc["paths"]:
-            self.assertIn(path.replace("{date}", "YYYY-MM-DD"), core, f"{path} is not a route the Worker documents")
+            self.assertIn(path.replace("{date}", "YYYY-MM-DD").replace("{file}", "<file>"), core, f"{path} is not a route the Worker documents")
         limit = next(p for p in self.doc["paths"]["/v1/hukamnama"]["get"]["parameters"] if p["name"] == "limit")["schema"]
         self.assertEqual(limit["default"], int(re.search(r"DEFAULT_LIMIT = (\d+)", core).group(1)))
         self.assertEqual(limit["maximum"], int(re.search(r"MAX_LIMIT = (\d+)", core).group(1)))

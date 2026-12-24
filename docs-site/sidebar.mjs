@@ -143,6 +143,7 @@ export const LABELS = {
   'adr/0013-outbound-assistant-links': '0013 · Outbound assistant links',
   'adr/0014-public-hukamnama-api': '0014 · The public Hukamnama API',
   'adr/0015-hukamnama-meaning-layer': '0015 · The Hukamnama meaning layer',
+  'adr/0016-hukamnama-audio': '0016 · The Hukamnama recording',
   'data/adr/0002-comp-id-keep-last-regroup': '0002 · Heading runs join the composition',
   'data/adr/0003-integrity-proofs': '0003 · Every dataset carries its proofs',
   'data/adr/0004-backups-and-restore': '0004 · Recoverable from the backups',

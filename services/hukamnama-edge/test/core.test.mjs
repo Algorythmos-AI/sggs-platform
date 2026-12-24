@@ -506,3 +506,166 @@ test("a matching If-None-Match on the app's fallback is a 304 that keeps its hea
   assert.equal(again.headers.get("X-Hukamnama-Fallback"), "latest");
   assert.equal(again.headers.get("Vary"), "User-Agent");
 });
+
+// --- recordings -------------------------------------------------------------------------------
+
+const MP3 = new Uint8Array(1000).map((_, i) => i % 251);
+const MP3_SHA = "ab12".padEnd(64, "c");
+const OLD_SHA = "cd34".padEnd(64, "d");
+const FILE = `2026-11-10-${MP3_SHA.slice(0, 16)}.mp3`;
+const OLD_FILE = `2026-11-10-${OLD_SHA.slice(0, 16)}.mp3`;
+const ROUTE = `/v1/hukamnama/audio/${FILE}`;
+const AUDIO_KEY = "v1/hukamnama-audio/index.json";
+
+function audioIndex(over = {}, entry = {}) {
+  return JSON.stringify({
+    enabled: true,
+    days: { "2026-11-10": { file: FILE, bytes: MP3.length, seconds: 296, sha256: MP3_SHA,
+      source_url: "https://hs.sgpc.net/hukamnamaaudio/SGPCNET101126.mp3",
+      previous: [{ file: OLD_FILE, bytes: MP3.length, sha256: OLD_SHA }], ...entry } },
+    ...over,
+  });
+}
+
+function audioBucket(idx = audioIndex(), days = ["2026-11-09", "2026-11-10", "2026-11-11"], size = MP3.length) {
+  const b = bucket(days, idx === null ? {} : { [AUDIO_KEY]: idx });
+  const text = b.get;
+  b.get = async (key, opts) => {
+    if (!key.endsWith(".mp3")) return text(key);
+    b.reads.push(key);
+    if (![FILE, OLD_FILE].some((f) => key === `v1/hukamnama-audio/${f}`)) return null;
+    const { offset, length } = opts?.range ?? { offset: 0, length: MP3.length };
+    return { size, body: MP3.slice(offset, offset + length) };
+  };
+  return b;
+}
+
+async function play(headers = {}, env = { BUCKET: audioBucket() }, init = {}, path = ROUTE) {
+  const res = await handle(new Request(`https://api.gurbanisoul.com${path}`, { headers, ...init }), env, AFTER);
+  return { res, bytes: new Uint8Array(await res.arrayBuffer()) };
+}
+
+test("a day with a recording says where it is, and nothing else about the day changes", async () => {
+  const plain = (await get("/v1/hukamnama/2026-11-10", { BUCKET: audioBucket(null) })).body;
+  const { body } = await get("/v1/hukamnama/2026-11-10", { BUCKET: audioBucket() });
+  const { audio, ...rest } = body;
+  assert.deepEqual(rest, plain);
+  assert.deepEqual(audio, {
+    url: `https://api.gurbanisoul.com${ROUTE}`, content_type: "audio/mpeg", duration_seconds: 296, bytes: 1000,
+    sha256: MP3_SHA, credit: "Recording: SGPC, Sri Amritsar",
+    source_url: "https://hs.sgpc.net/hukamnamaaudio/SGPCNET101126.mp3",
+  });
+  assert.equal("audio" in (await get("/v1/hukamnama/2026-11-09", { BUCKET: audioBucket() })).body, false);
+});
+
+test("the list carries each day's recording, with and without lines, for one more read", async () => {
+  for (const q of ["", "&include=lines"]) {
+    const b = audioBucket();
+    const { body } = await get(`/v1/hukamnama?limit=3${q}`, { BUCKET: b });
+    assert.deepEqual(body.items.map((i) => Boolean(i.audio)), [false, true, false]);
+    assert.equal(b.reads.length, 5);      // the index, three days, the audio index
+  }
+});
+
+test("no fault in the audio index costs a reader the text", async () => {
+  const wrong = [
+    null, "not json", "null", "[]", "{}", JSON.stringify({ enabled: true }), JSON.stringify({ enabled: true, days: [] }),
+    audioIndex({ enabled: false }), audioIndex({ enabled: "true" }),
+    audioIndex({}, { file: FILE.replace("2026-11-10", "2026-11-09") }),      // another day's file
+    audioIndex({}, { file: "../v1/hukamnama/index.json" }), audioIndex({}, { sha256: OLD_SHA }),
+    audioIndex({}, { bytes: "1000" }), audioIndex({}, { seconds: 0 }), audioIndex({}, { file: null }),
+  ];
+  for (const idx of wrong) {
+    const { res, body } = await get("/v1/hukamnama/2026-11-10", { BUCKET: audioBucket(idx) });
+    assert.equal(res.status, 200, String(idx));
+    assert.equal(body.lines.length, 2);
+    assert.equal("audio" in body, false, String(idx));
+  }
+  const b = audioBucket();
+  const read = b.get;
+  b.get = async (key, o) => { if (key === AUDIO_KEY) throw new Error("storage"); return read(key, o); };
+  assert.equal((await get("/v1/hukamnama/2026-11-10", { BUCKET: b })).res.status, 200);
+});
+
+test("the whole recording, and the ranges a player asks for", async () => {
+  const all = await play();
+  assert.equal(all.res.status, 200);
+  assert.deepEqual(all.bytes, MP3);
+  assert.equal(all.res.headers.get("Content-Type"), "audio/mpeg");
+  assert.equal(all.res.headers.get("Accept-Ranges"), "bytes");
+  assert.equal(all.res.headers.get("Content-Length"), "1000");
+  assert.equal(all.res.headers.get("ETag"), `"${MP3_SHA}"`);
+  assert.equal(all.res.headers.get("Cache-Control"), "public, max-age=86400");
+  assert.equal(all.res.headers.get("Access-Control-Allow-Origin"), "*");
+  for (const [range, from, to] of [["bytes=0-1", 0, 1], ["bytes=0-", 0, 999], ["bytes=400-499", 400, 499],
+    ["bytes=990-5000", 990, 999], ["bytes=-10", 990, 999], ["bytes=-5000", 0, 999], ["bytes=999-", 999, 999]]) {
+    const { res, bytes } = await play({ Range: range });
+    assert.equal(res.status, 206, range);
+    assert.equal(res.headers.get("Content-Range"), `bytes ${from}-${to}/1000`);
+    assert.equal(res.headers.get("Content-Length"), String(to - from + 1));
+    assert.deepEqual(bytes, MP3.slice(from, to + 1), range);
+  }
+  for (const range of ["bytes=1000-", "bytes=5000-6000", "bytes=-0"]) {
+    const { res } = await play({ Range: range });
+    assert.equal(res.status, 416, range);
+    assert.equal(res.headers.get("Content-Range"), "bytes */1000");
+  }
+  for (const range of ["bytes=5-2", "bytes=0-1,4-5", "items=0-1", "bytes=-", "nonsense"]) {
+    assert.equal((await play({ Range: range })).res.status, 200, range);      // ignored, as RFC 9110 allows
+  }
+});
+
+test("If-Range, If-None-Match, HEAD and OPTIONS on a recording", async () => {
+  const etag = `"${MP3_SHA}"`;
+  assert.equal((await play({ Range: "bytes=0-1", "If-Range": etag })).res.status, 206);
+  assert.equal((await play({ Range: "bytes=0-1", "If-Range": '"other"' })).res.status, 200);
+  const same = await play({ "If-None-Match": etag });
+  assert.equal(same.res.status, 304);
+  assert.equal(same.bytes.length, 0);
+  const b = audioBucket();
+  const head = await play({}, { BUCKET: b }, { method: "HEAD" });
+  assert.equal(head.res.status, 200);
+  assert.equal(head.res.headers.get("Content-Length"), "1000");
+  assert.equal(head.bytes.length, 0);
+  assert.deepEqual(b.reads, [AUDIO_KEY]);                                      // the file itself is not opened
+  const pre = await play({}, { BUCKET: b }, { method: "OPTIONS" });
+  assert.equal(pre.res.status, 204);
+  assert.match(pre.res.headers.get("Access-Control-Allow-Headers"), /Range/);
+  assert.equal((await play({}, { BUCKET: b }, { method: "POST" })).res.status, 405);
+});
+
+test("only a file the index names is served: off, withdrawn, unknown and future are 404", async () => {
+  for (const [idx, path] of [
+    [audioIndex({ enabled: false }), ROUTE], [audioIndex({ days: {} }), ROUTE], [null, ROUTE],
+    [audioIndex(), `/v1/hukamnama/audio/2026-11-10-${"0".repeat(16)}.mp3`],
+    [audioIndex(), "/v1/hukamnama/audio/"], [audioIndex(), "/v1/hukamnama/audio/index.json"],
+    [audioIndex(), "/v1/hukamnama/audio/2026-11-10"], [audioIndex(), `/v1/hukamnama/audio/x/${FILE}`],
+    [audioIndex({ days: { "2026-11-12": { file: FILE.replace("11-10", "11-12"), bytes: 1000, seconds: 9, sha256: MP3_SHA } } }),
+      ROUTE.replace("11-10", "11-12")],
+  ]) {
+    const b = audioBucket(idx);
+    const { res } = await play({}, { BUCKET: b }, {}, path);
+    assert.equal(res.status, 404, `${path} ${idx}`);
+    assert.equal(res.headers.get("Cache-Control"), "no-store");
+    assert.equal(b.reads.some((k) => k.endsWith(".mp3")), false);
+  }
+});
+
+test("a replaced recording still plays for whoever is listening to it", async () => {
+  const { res } = await play({}, undefined, {}, `/v1/hukamnama/audio/${OLD_FILE}`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("ETag"), `"${OLD_SHA}"`);
+});
+
+test("a stored file that is not what the index says is an error, not a recording", async () => {
+  assert.equal((await play({}, { BUCKET: audioBucket(audioIndex(), undefined, 999) })).res.status, 503);
+});
+
+test("recordings have their own rate limit, and work with none bound", async () => {
+  const no = { limit: async () => ({ success: false }) };
+  const yes = { limit: async () => ({ success: true }) };
+  assert.equal((await play({}, { BUCKET: audioBucket(), RATE_LIMITER: no, AUDIO_RATE_LIMITER: yes })).res.status, 200);
+  const slow = await play({}, { BUCKET: audioBucket(), RATE_LIMITER: yes, AUDIO_RATE_LIMITER: no });
+  assert.equal(slow.res.status, 429);
+  assert.equal((await play({}, { BUCKET: audioBucket(), RATE_LIMITER: no })).res.status, 200);
+});

@@ -83,6 +83,7 @@ python3 -m unittest discover -s tests -t .     # or: make test-hukamnama (repo r
 Runtime is Python-stdlib only. Environment: `HUKAMNAMA_DB`, `HUKAMNAMA_STATE`, `HUKAMNAMA_ARCHIVE`
 (keep every distinct page fetched, for replay; `hukamnama/archive.py`), `HUKAMNAMA_PUBLIC_DIR` and
 `HUKAMNAMA_MEANING` and the `HUKAMNAMA_PUBLIC_…` bucket settings (the public snapshot, below),
+`HUKAMNAMA_AUDIO` (`on` keeps SGPC's recording of each published day; off unless set),
 `HUKAMNAMA_ORIGIN_SECRET` and `HUKAMNAMA_ORIGIN_REQUIRED` (whose address a request is limited by, and
 whether direct calls are refused; the runbook explains both), `HUKAMNAMA_COMMIT`, `PORT`.
 
@@ -150,6 +151,13 @@ first sync after a start writes every file, so a new or emptied bucket fills its
   default; switching it off removes it on the next sync. The Gurmukhi is identical either way.
 - **Frozen for the app.** `tests/fixtures/ios-read-keys.json` lists the keys the shipped iOS app
   decodes; a test fails if a public record drops one or changes its type or timestamp shape.
+
+## Recordings
+
+`hukamnama/audio.py`, off unless `HUKAMNAMA_AUDIO=on` (ADR-0016): SGPC's MP3 of each published day,
+byte for byte, in the public bucket beside the day files, which it never touches. The module's header
+states what is fetched, when, what is refused and how a recording is withdrawn. Tests synthesise their
+own MP3 frames; no SGPC audio is in the repository and no test contacts SGPC.
 
 ## Push
 
@@ -222,6 +230,8 @@ first notification on the phone). An automatic publish never replaces an owner d
   - `hs_parse_failing`: 5 unparseable polls in a row
   - `changed_after_publish`
   - `veto_after_publish`
+  - `audio_refused`, `audio_missing`: today's recording did not pass, or there is none by 14:00 IST.
+    The day itself is published. Info for the dead-man check (no GitHub issue).
 
 ## Not yet
 

@@ -15,12 +15,13 @@ import { handle } from "../src/core.js";
 
 const root = path.resolve(process.argv[2] ?? "");
 const bucket = {
-  async get(key) {
+  async get(key, opts) {
     const file = path.resolve(root, key);
     if (!file.startsWith(root + path.sep)) return null;
     try {
-      const text = await readFile(file, "utf8");
-      return { text: async () => text };
+      const bytes = await readFile(file);
+      const { offset, length } = opts?.range ?? { offset: 0, length: bytes.length };
+      return { size: bytes.length, body: bytes.subarray(offset, offset + length), text: async () => bytes.toString("utf8") };
     } catch (e) {
       if (e.code === "ENOENT") return null;
       throw e;
@@ -50,8 +51,11 @@ for (const r of JSON.parse(input)) {
     etag: res.headers.has("ETag"),
     cors: res.headers.get("Access-Control-Allow-Origin"),
     retry_after: res.headers.get("Retry-After"),
+    type: res.headers.get("Content-Type"),
+    length: res.headers.get("Content-Length"),
+    content_range: res.headers.get("Content-Range"),
     revalidated,
-    body: text ? JSON.parse(text) : null,
+    body: text && (res.headers.get("Content-Type") ?? "").startsWith("application/json") ? JSON.parse(text) : null,
   });
 }
 process.stdout.write(JSON.stringify(out));

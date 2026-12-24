@@ -1,7 +1,7 @@
 ---
 title: "The Hukamnama API"
 description: "The public API for the daily Hukamnama from Sri Harmandir Sahib: its routes, the record, checking the text against its hash, pending days, caching, errors, and how its spec is generated."
-covers: "services/hukamnama-edge/src/*.js, services/hukamnama-edge/scripts/*.mjs, services/hukamnama/hukamnama/public.py, tools/gen_hukamnama_openapi.py"
+covers: "services/hukamnama-edge/src/*.js, services/hukamnama-edge/scripts/*.mjs, services/hukamnama/hukamnama/public.py, services/hukamnama/hukamnama/audio.py, tools/gen_hukamnama_openapi.py"
 sidebar:
   order: 7
   label: "The Hukamnama API"
@@ -40,6 +40,7 @@ usually appears after about 05:30 in the morning there. Before that the answer i
 | `GET /v1/hukamnama/YYYY-MM-DD` | One day, by its date in Amritsar, from 2026-11-01 up to today there. |
 | `GET /v1/hukamnama?limit=7` | The latest published days, newest first: 1 to 30, 7 by default. `include=lines` adds every line. |
 | `GET /v1/hukamnama/index` | Every published day, newest first: date, Ang, raag, author and hash, without the text. |
+| `GET /v1/hukamnama/audio/…` | A day's recording (MP3, with byte ranges), at the address its `audio.url` gives. |
 | `GET /v1/status` | Whether today's Hukamnama is published yet, and the latest published date. |
 
 Parameters, every field and every response are in [the reference](hukamnama/reference/).
@@ -63,6 +64,22 @@ A published day carries the whole shabad, line by line.
 | `corrected_at` | Present only when the day's range was corrected after it was published: when, in UTC. `published_at` stays the first publication. |
 | `url`, `attribution`, `terms_url` | The day's page, the credit to show with its link, and the terms. |
 | `lines[].en`, `translation` | Dr. Sant Singh Khalsa's English translation, where it is included: a separate, labelled layer, never the Gurbani. |
+| `audio` | Optional. SGPC's recording of the day, where it is kept here ([below](#the-recording)). |
+
+## The recording
+
+A published day may carry an `audio` block: `url`, `content_type`, `duration_seconds`, `bytes`,
+`sha256`, `credit` and `source_url`. The file is SGPC's own MP3, byte for byte. Show `credit` beside the
+player.
+
+- **Treat it as optional on every read.** It usually appears some minutes after the text, is missing
+  when SGPC has no usable recording, and can be withdrawn at any time. A withdrawn one is `404`.
+- **Use `url` as it is**, from the latest answer. It changes when SGPC replaces the recording; the
+  earlier address keeps working for whoever is listening to it.
+- The route answers `Range` with `206`, so a player can start at once and seek. It has its own rate
+  limit (240 requests a minute per address) and `Cache-Control: public, max-age=86400`.
+
+It is off as of 24 December 2026: no answer carries it yet ([ADR-0016](../adr/0016-hukamnama-audio.md)).
 
 ## Check the text yourself
 
@@ -127,6 +144,7 @@ Every `200` carries a strong `ETag`. Send it back in `If-None-Match` and an unch
 | a past day | `public, max-age=3600, s-maxage=86400` |
 | pending, status | `public, max-age=30` |
 | the list, the index | `public, max-age=60` |
+| a recording | `public, max-age=86400` |
 
 `/v1/hukamnama/today` also sends `Vary: User-Agent`: the Gurbani Soul app is answered
 differently before today's Hukamnama is published (with the latest published day, under its own
@@ -143,6 +161,7 @@ An error is JSON with `error` (a few words), `code` and `request_id`.
 | 400 | `invalid_request` | the date is not a real YYYY-MM-DD date, or `limit` is not 1 to 30 |
 | 404 | `not_found` | a date after today in Amritsar or before 2026-11-01, or an unknown path (the bare host, `GET /`, redirects to the Developers page instead) |
 | 405 | `method_not_allowed` | anything but `GET`, `HEAD` or `OPTIONS` |
+| 416 | `range_not_satisfiable` | a recording was asked for from past its end |
 | 429 | `rate_limited` | too many requests from one address; wait for `Retry-After` |
 | 503 | `unavailable` | the API cannot read its files; nothing is served rather than something unproved |
 
@@ -169,7 +188,8 @@ an embed snippet that needs no code, and the feeds
 Hukamnama service writes one file per published day (`services/hukamnama`, `public.py`) and an
 edge Worker serves them (`services/hukamnama-edge`, `core.js`). `tools/gen_hukamnama_openapi.py`
 runs both: it publishes three sample days from the pinned corpus (one of them with two authors),
-lets the service write its files once without and once with the English layer, sends sample
+lets the service write its files once without and once with the English layer and a synthetic
+recording, sends sample
 requests through the Worker's real handler, including an empty archive and the error cases, and
 infers every schema from the answers. So the spec cannot describe a field that is not served.
 Every answer that carries an `ETag` is asked for again with that value in `If-None-Match`, and the

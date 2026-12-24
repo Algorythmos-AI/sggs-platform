@@ -23,6 +23,12 @@ name = "RATE_LIMITER"
 namespace_id = "1001"
 simple = { limit = 120, period = 60 }
 
+# The recordings (/v1/hukamnama/audio/…) have their own budget: a player asks for many small ranges.
+[[ratelimits]]
+name = "AUDIO_RATE_LIMITER"
+namespace_id = "1002"
+simple = { limit = 240, period = 60 }
+
 # The bucket the Hukamnama service writes its public snapshot to (services/hukamnama, public.py).
 [[r2_buckets]]
 binding = "BUCKET"

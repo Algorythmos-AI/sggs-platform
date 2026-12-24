@@ -146,6 +146,9 @@ class DirSink:
             os.fsync(f.fileno())
         os.replace(tmp, p)
 
+    def put_file(self, key: str, body: bytes, content_type: str) -> None:
+        self.put(key, body)                 # a directory keeps no content type
+
     def delete(self, key: str) -> None:
         try:
             os.remove(self._path(key))
