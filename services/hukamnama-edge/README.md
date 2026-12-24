@@ -69,6 +69,13 @@ Anything else is 404 and never reaches the service.
   approximately: a burst of 300 requests from one address on 2026-11-16 got 235 answers and 65
   429s. Without the binding the Worker does not limit.
 
+## Staging
+
+`npx wrangler deploy --env staging` deploys `hukamnama-edge-staging`, with its own bucket, rate limits
+and origin. Wrangler hands none of those down from the top of `wrangler.toml`, so each is repeated
+under `[env.staging]`, and `test/wrangler.test.mjs` fails when one is missing. The switch-over of
+`api-staging.gurbanisoul.com` is in `docs/process/runbooks/hukamnama-service.md`.
+
 ## Run the tests
 
 ```bash

@@ -96,7 +96,8 @@ newest copy, and only when the disk is lost.
 
 ## Public snapshot: the bucket the edge Worker reads
 
-Not set up yet (staging or production). The service can write each published day as a file to an
+Production has it since 16 November 2026; staging does not yet (its bucket did not exist on
+24 December 2026; [Staging behind the edge](#staging-behind-the-edge) sets it up). The service can write each published day as a file to an
 R2 bucket, which the edge Worker (`services/hukamnama-edge`) serves as the public API. To turn it on
 for one service, the owner:
 
@@ -148,6 +149,71 @@ To take recordings away:
 | Every copy deleted | Off first, then `python3 -m hukamnama audio delete-all --by <name> --reason "<why>"` |
 
 A player may keep a file it already has for up to a day.
+
+## Staging behind the edge
+
+**Not done yet.** Today `api-staging.gurbanisoul.com` points straight at the service, so test builds
+never see a recording. These steps, all the owner's, put the staging Worker in front of it, as in
+production. Test builds and the staging website keep the same address. Do it outside 05:00–14:00 IST:
+between steps 7 and 8 the address answers nothing for a few minutes, and the service deploys refuse
+to run in their morning freeze.
+
+Nothing a reader uses changes before step 7, and production is not touched at any step.
+
+1. Create the bucket, and check that the list now shows it:
+
+   ```bash
+   cd services/hukamnama-edge && npx wrangler r2 bucket create hukamnama-public-staging
+   ```
+
+2. Cloudflare → R2 → API tokens: create a token for **that bucket only**, Object Read & Write.
+3. Deploy the staging Worker from an up-to-date `integration` checkout. It prints its own
+   `workers.dev` address: that is `EDGE` below. Never leave out `--env staging`, which would deploy to
+   production.
+
+   ```bash
+   cd services/hukamnama-edge && npx wrangler deploy --env staging
+   ```
+
+4. Render → `sggs-hukamnama-staging` → Environment: add `HUKAMNAMA_ORIGIN_SECRET` with **Generate**
+   and copy the value, but do not save yet. Give the Worker the same value at the prompt:
+
+   ```bash
+   cd services/hukamnama-edge && npx wrangler secret put ORIGIN_SECRET --env staging
+   ```
+
+5. In the same Render form add `HUKAMNAMA_PUBLIC_BUCKET` = `hukamnama-public-staging`,
+   `HUKAMNAMA_PUBLIC_ACCESS_KEY_ID` and `HUKAMNAMA_PUBLIC_SECRET_ACCESS_KEY` (the token of step 2).
+   Leave `HUKAMNAMA_ORIGIN_REQUIRED` unset: the staging checks in CI read the service directly.
+   Choose **Save only**, then dispatch `hukamnama-deploy`. The log says `public snapshot: wrote N`
+   after the first poll.
+6. Compare the Worker with the service **before** moving the address. Both lines must be the same, and
+   the last must be `True`:
+
+   ```bash
+   EDGE=https://<the address step 3 printed>
+   for h in https://sggs-hukamnama-staging.onrender.com "$EDGE"; do
+     curl -s "$h/v1/hukamnama/index" | python3 -c 'import json,sys; d=json.load(sys.stdin)["days"]; print(len(d), d[0]["amritsar_date"], d[0]["range_sha256"])'
+   done
+   curl -s "$EDGE/health" | python3 -c 'import json,sys; print(json.load(sys.stdin)["ok"])'
+   ```
+
+7. Cloudflare → `gurbanisoul.com` → DNS: note the `api-staging` CNAME as it is, then delete it. A
+   Custom Domain cannot be added while it exists. Leave the custom domain in Render: undoing needs it.
+8. Cloudflare → Workers → `hukamnama-edge-staging` → Settings → Domains & Routes → add the Custom
+   Domain `api-staging.gurbanisoul.com`.
+9. When `https://api-staging.gurbanisoul.com/v1/status` answers 200 (the service alone answers 404
+   there), check that `/health` answers there too. Then, on a phone with a TestFlight build, turn the
+   Hukamnama notification off and on again: `/health` must count one device fewer, then one more. That
+   proves the device route through the Worker.
+10. Turn on the recording: [The recording](#the-recording), from its step 2.
+
+**To undo**, from any step after 7: remove the Custom Domain from the Worker, then add the CNAME back
+(`api-staging` → `sggs-hukamnama-staging.onrender.com`, **DNS only**). The service never stopped
+answering behind it. The recording alone goes off with `HUKAMNAMA_AUDIO=off`.
+
+Afterwards, change the three places in this page that describe staging as unprotected: step 6 of the
+one-time setup, the table below, and the note that staging never carries `audio`.
 
 ## Behind the edge: whose address a request is limited by
 
