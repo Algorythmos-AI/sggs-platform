@@ -37,6 +37,10 @@ in the new corpus (same line ids, same ``range_sha256``); if all prove they are 
 and the service carries on. If any does not, nothing is served, decided or published until it is
 fixed with ``correct`` or ``hold``; ``repin`` runs the same proof and reports.
 
+``HUKAMNAMA_AUDIO=on`` keeps SGPC's recording of each published day in the public bucket (audio.py,
+ADR-0016). It is off unless set. ``audio status`` reports it, ``audio hide <date>`` withdraws one day
+and deletes its files, ``audio delete-all`` (with the switch off) deletes every recording.
+
 ``pause`` is the kill switch: within one poll interval nothing is served (every day reads as
 pending, the public files are removed) and nothing is sent. The poller keeps deciding days, so
 ``resume`` restores everything. Both are written to the audit table.
@@ -55,6 +59,7 @@ from . import clock
 from .alerts import from_env as alerts_from_env
 from .api import State, day_record, serve, tick_loop
 from .archive import Archive
+from .audio import from_env as audio_from_env
 from .corpus import open_ro, resolution_for_range, scripture_sha256
 from .engine import Engine
 from .peer import from_env as peer_from_env
@@ -98,6 +103,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("repin")
     rs = sub.add_parser("resend")
     rs.add_argument("date"); rs.add_argument("--by", required=True); rs.add_argument("--reason", required=True)
+    au = sub.add_parser("audio")
+    au.add_argument("action", choices=("status", "hide", "show", "delete-all"))
+    au.add_argument("date", nargs="?"); au.add_argument("--by"); au.add_argument("--reason")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -150,6 +158,13 @@ def main(argv: list[str] | None = None) -> int:
             threading.Thread(target=tick_loop, args=(state, engine, stop, publisher.sync_safely if publisher else None),
                              daemon=True).start()
         try:
+            audio = audio_from_env(os.environ, store, publisher.sink if publisher else None, alerts)
+        except ValueError as e:
+            print(f"audio: {e}", file=sys.stderr)                 # refuse, as for backups
+            return 2
+        if audio and not args.no_poll:                            # off too: it is what withdraws the recordings
+            threading.Thread(target=audio.loop, args=(stop,), daemon=True).start()
+        try:
             watch = peer_from_env(os.environ, store, alerts)
         except ValueError as e:
             print(f"peer watch: {e}", file=sys.stderr)            # half-configured: refuse, as for backups
@@ -185,6 +200,8 @@ def main(argv: list[str] | None = None) -> int:
             store.resume(now, args.by, args.reason)
         print(json.dumps({"paused": store.paused()}, ensure_ascii=False))
         return 0
+    if args.cmd == "audio":
+        return _audio(args, store, con, fingerprint, now)
     day = clock.parse_day(args.date)
     if args.cmd == "correct":
         res = resolution_for_range(con, args.first_line, args.last_line)
@@ -248,6 +265,34 @@ def _publisher(store, con, fingerprint: str, out: str | None, env=os.environ):
     from .purge import from_env as purge_from_env
     return Publisher(store, con, fingerprint, sink, meaning=os.environ.get("HUKAMNAMA_MEANING", "off") == "on",
                      purge=purge_from_env(env))
+
+
+def _audio(args, store, con, fingerprint: str, now) -> int:
+    """``audio status | hide <date> | show <date> | delete-all`` (audio.py)."""
+    try:
+        publisher = _publisher(store, con, fingerprint, os.environ.get("HUKAMNAMA_PUBLIC_DIR") or None)
+        audio = audio_from_env(os.environ, store, publisher.sink if publisher else None)
+        if audio is None:
+            raise ValueError("no public snapshot sink is configured here")
+        if args.action == "status":
+            print(json.dumps(audio.status(), indent=1))
+            return 0
+        if not args.by or not args.reason:
+            raise ValueError(f"audio {args.action} needs --by and --reason")
+        if args.action == "delete-all":
+            out = {"deleted": audio.delete_all(now, args.by, args.reason)}
+        else:
+            day = clock.parse_day(args.date or "")
+            out = {"day": day.isoformat()}
+            if args.action == "hide":
+                out["deleted"] = audio.hide(day, now, args.by, args.reason)
+            else:
+                audio.show(day, now, args.by, args.reason)
+    except ValueError as e:
+        print(f"audio: {e}", file=sys.stderr)
+        return 2
+    print(json.dumps(out))
+    return 0
 
 
 def _apns_from_env():

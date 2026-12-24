@@ -58,6 +58,8 @@ HEADLINES = {
     "device_flood": "new-device cap reached",
     "deadman": "dead-man check failed",
     "peer_down": "the other Hukamnama service is down",
+    "audio_missing": "no recording for today",
+    "audio_refused": "today's recording was refused",
 }
 
 TODO = {
@@ -78,6 +80,10 @@ TODO = {
     "deadman": "The service may be down or asleep. Open /health and the Render dashboard.",
     "peer_down": "Sent by the sibling service (staging watches production and the reverse). Open the named "
                  "service's /health and its Render dashboard (Events, Logs); it never restarts anything.",
+    "audio_missing": "The Hukamnama itself is published; only the audio is absent. SGPC may add it later: it is "
+                     "asked for hourly today and daily for two more days. Nothing to do.",
+    "audio_refused": "The Hukamnama itself is published; only the audio is absent. Listen on hs.sgpc.net. SGPC often "
+                     "replaces a bad file, and the service asks again by itself.",
 }
 
 _TOPIC = re.compile(r"^[A-Za-z0-9_-]{16,64}$")

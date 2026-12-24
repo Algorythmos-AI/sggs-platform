@@ -109,6 +109,32 @@ in the log confirms it. A failed write is logged (`public snapshot sync failed`)
 after the next poll; it never stops polling or sending. `HUKAMNAMA_MEANING=on` adds the English
 translation layer to the files, and removing it takes the layer out on the next poll.
 
+## The recording
+
+Off everywhere as of 24 December 2026; read [ADR-0016](../../adr/0016-hukamnama-audio.md) before turning
+it on. Staging first, then production, each in this order:
+
+1. Deploy the edge Worker from `services/hukamnama-edge` (it ignores a missing audio index).
+2. Set `HUKAMNAMA_AUDIO=on` in the service's environment on Render. It needs the public bucket above
+   and refuses to start without it.
+3. `python3 -m hukamnama audio status` lists what is kept. The log says `audio <date>: stored`. The
+   archive fills in newest first, about one day a minute.
+4. Check the answer a player depends on: `206`, and `content-range: bytes 0-1/<size>`.
+
+   ```bash
+   curl -s -D - -o /dev/null -r 0-1 "$(curl -s https://api.gurbanisoul.com/v1/hukamnama/today | python3 -c 'import json,sys; print(json.load(sys.stdin)["audio"]["url"])')"
+   ```
+
+To take recordings away:
+
+| Want | Do |
+|---|---|
+| One day gone | `python3 -m hukamnama audio hide <date> --by <name> --reason "<why>"` deletes its files; `audio show` allows it again |
+| All of it off | `HUKAMNAMA_AUDIO=off` on Render. After the restart no answer names a recording and none is served |
+| Every copy deleted | Off first, then `python3 -m hukamnama audio delete-all --by <name> --reason "<why>"` |
+
+A player may keep a file it already has for up to a day.
+
 ## Behind the edge: whose address a request is limited by
 
 The device routes and every read are rate-limited per client address (writes 20 a minute, reads

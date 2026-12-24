@@ -17,6 +17,7 @@ the pushes, and the API keeps answering while that process restarts.
 | `GET /v1/hukamnama/YYYY-MM-DD` | one day, from 2026-11-01 up to today (the archive is permanent); a future or earlier date is 404; a day with no file is `pending` |
 | `GET /v1/hukamnama?limit=N` | the latest published days, newest first, N in 1..30 (default 7); `&include=lines` adds each day's lines |
 | `GET /v1/hukamnama/index` | every published day, newest first: date, Ang, `range_sha256`, `published_at`; no text |
+| `GET /v1/hukamnama/audio/<file>` | a day's recording (MP3): `Range` → 206/416, `If-Range`, `ETag`, `HEAD`; only a file the audio index names |
 | `GET /v1/status` | today's status, its publication time, the latest published date, `scripture_sha256` |
 | `PUT`/`DELETE /v1/devices/<token>`, `GET /health` | passed to the service unchanged |
 | `GET`/`HEAD /` | `301` to the Developers page, `https://gurbanisoul.com/en/developers` (cached a day) |
@@ -42,6 +43,10 @@ Anything else is 404 and never reaches the service.
   Remove the stopgap once iOS 1.7.7 is no longer in use (1.7.8 reads `latest` itself).
 - **Pending, not held.** A day without a file is `pending`. A held day has no file, so the
   word `held` never appears in the public API.
+- **A recording never costs the text.** The `audio` block is added from
+  `v1/hukamnama-audio/index.json` (written by `services/hukamnama`, `audio.py`). When that index is
+  missing, off or malformed, the day is served without the block. The file route has its own limiter,
+  `AUDIO_RATE_LIMITER` (240 a minute), and works without one bound.
 - **Never ahead.** A future date is 404 even if a file for it exists; the list drops any day
   after today.
 - **Caching.** Today 60 s; a past published day `max-age=3600, s-maxage=86400`; pending 30 s;

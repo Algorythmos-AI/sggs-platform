@@ -159,6 +159,7 @@ Close the day's dead-man issue with a line saying what you decided.
 | `late`, `not_published` | Open hs.sgpc.net. If SGPC has not published, there is nothing to do. If it has, look at `last_tick_action` and the other alerts. |
 | `hs_layout_changed`, `hs_parse_failing` | SGPC changed its page. Keep the day's fetch archive (`/var/data/archive/<date>/`), fix the parser in a pull request with that page as a fixture. Approve the day by hand meanwhile. |
 | `push_breaker`, `push_auth_failed`, `push_payload_too_large`, `device_flood` | [The service runbook, Push](hukamnama-service.md#push-apns). |
+| `audio_missing`, `audio_refused` | The Hukamnama is published; only the recording is absent, and the service asks again by itself. For a recording that is served but wrong, `audio hide` ([the service runbook](hukamnama-service.md#the-recording)). |
 | The poller is stale or the service unreachable | Render → service → Logs and Events; restart it. Its state is on the disk. |
 
 ## Deploys and the freeze

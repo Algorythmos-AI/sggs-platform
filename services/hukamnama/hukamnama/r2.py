@@ -25,6 +25,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 TIMEOUT = 10
+FILE_TIMEOUT = 60               # a recording is megabytes, not kilobytes
 REGION = "auto"                 # R2 has one region name
 SERVICE = "s3"
 CONTENT_TYPE = "application/json; charset=utf-8"
@@ -74,19 +75,20 @@ class R2Sink:
             raise ValueError("bad object key")
         return "/" + urllib.parse.quote(f"{self._bucket}/{key}", safe="/-_.~")
 
-    def _send(self, method: str, key: str, body: bytes | None) -> None:
+    def _send(self, method: str, key: str, body: bytes | None, *, content_type: str = CONTENT_TYPE,
+              timeout: float = TIMEOUT) -> None:
         path = self._path(key)
         digest = hashlib.sha256(body or b"").hexdigest()
         amz_date = self._now().strftime("%Y%m%dT%H%M%SZ")
         headers = {"x-amz-content-sha256": digest, "x-amz-date": amz_date}
         if body is not None:
-            headers["content-type"] = CONTENT_TYPE
+            headers["content-type"] = content_type
             headers["cache-control"] = CACHE_CONTROL
         headers["Authorization"] = sign_v4(method, self._host, path, headers, digest, access_key=self._access,
                                            secret_key=self._secret, region=REGION, service=SERVICE, amz_date=amz_date)
         req = urllib.request.Request(self._base + path, data=body, method=method, headers=headers)
         try:
-            with self._open(req, timeout=TIMEOUT) as r:
+            with self._open(req, timeout=timeout) as r:
                 r.read()
         except urllib.error.HTTPError as e:
             # the status only: an error body may quote the request, and nothing here is logged with keys
@@ -96,6 +98,10 @@ class R2Sink:
 
     def put(self, key: str, body: bytes) -> None:
         self._send("PUT", key, body)
+
+    def put_file(self, key: str, body: bytes, content_type: str) -> None:
+        """A recording (audio.py): its own content type and a longer timeout."""
+        self._send("PUT", key, body, content_type=content_type, timeout=FILE_TIMEOUT)
 
     def delete(self, key: str) -> None:
         self._send("DELETE", key, None)         # S3 answers 204 whether or not the object existed
@@ -109,6 +115,10 @@ class MultiSink:
     def put(self, key: str, body: bytes) -> None:
         for s in self.sinks:
             s.put(key, body)
+
+    def put_file(self, key: str, body: bytes, content_type: str) -> None:
+        for s in self.sinks:
+            s.put_file(key, body, content_type)
 
     def delete(self, key: str) -> None:
         for s in self.sinks:

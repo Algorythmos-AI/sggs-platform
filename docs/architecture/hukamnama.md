@@ -250,6 +250,23 @@ serves a future date, and answers 503 rather than another day's text. Device reg
 every other unknown path is 404. The routes, caching and errors are on
 [the Hukamnama API](../api/hukamnama.md) page.
 
+## The day's recording
+
+Off everywhere as of 24 December 2026 ([ADR-0016](../adr/0016-hukamnama-audio.md)). With
+`HUKAMNAMA_AUDIO=on`, `audio.py` runs in its own thread beside the poller and keeps SGPC's MP3 of each
+published day in the same public bucket, under `v1/hukamnama-audio/`, with an index of which file
+belongs to which day. It never touches the day files: a changed day file means a correction and clears
+the website's cache. The Worker joins the index to a day as its `audio` block and serves the file.
+
+The address is built from the date, and a file is refused when it is still uploading, is not MPEG audio
+from end to end, has an implausible size or length, or equals another day's. It is asked for every 3
+minutes until 09:00 IST, hourly for the rest of the day and once a day for two more days; a kept
+recording is only looked at (`HEAD`) unless it changed. Older published days are filled in one a minute.
+The index is the only list of files the Worker serves, so switching off, a `pause` or `audio hide`
+withdraws a recording at once, whatever is still in the bucket. No fault in it costs a reader the text.
+
+## The iOS stopgap
+
 One temporary exception, for the iOS app only (2026-12-03): iOS 1.7.7 ignores `pending.latest`, so
 before today's day was published a fresh install had nothing to read. For the app's own
 `/v1/hukamnama/today` requests (matched by its URLSession `User-Agent`) in that window, the Worker
