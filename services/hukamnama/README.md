@@ -41,7 +41,9 @@ differ (1 when the page has fewer than 40 words; a page under 20 words never qua
 differing word is identical once the nine vowel signs (`ਾ ਿ ੀ ੁ ੂ ੇ ੈ ੋ ੌ`) are removed (consonants,
 independent vowels, virama, nukta, tippi, bindi and addak must match); exactly one run of that word
 count in the Ang window comes within 3 differing words of the page; and the run passes the same
-composition-end and heading rules as an exact match. The marquee veto then runs as usual. The day
+composition-end and heading rules as an exact match. The marquee veto then runs, word
+for word: the opening must equal the corpus, or equal hs.sgpc.net's own spelling of that run, so that
+SGPC's two pages agree (16 Dec 2026, Ang 608). The day
 is `decided_by = auto-variant`, its `reason` lists each word (source vs corpus, with the line id),
 and a `published_variant` alert tells the owner, who can `correct` it. Push treats it like any
 published day; `decided_by` and `reason` never reach a public surface. Examples: 6 Dec 2026 (Ang
@@ -106,7 +108,7 @@ file. Published ranges are pinned to the corpus they were resolved in.
 | `GET /v1/hukamnama/index` | every published day, newest first: date, Ang, `range_sha256`, `published_at` (no text) |
 | `GET /health` | today's status, the last poll, today's alerts, `scripture_sha256`, and `push` (sending on/off, device counts by mode, today's send states) (`no-store`) |
 | `PUT /v1/devices/<token>` | opt a device in: `{env, mode: asap\|scheduled, schedule?, scripture_sha256?, replaces?}`, at most 1 KB; `replaces` deletes the rotated-away token in the same transaction (the new token keeps its first-registration time and the days it already had). Answers `{"ok": true, "today": {amritsar_date, status: published\|pending\|held, delivery: sent\|due\|not_today, sent_at, reason: null\|registered_after_publish\|slot_passed}, "next_slot_at"}`, computed by the sender's own rules (`push.plan_for_device`); times are UTC `…Z` |
-| `DELETE /v1/devices/<token>` | opt out: the row is deleted (404 when it was already gone; the app treats that as done) |
+| `DELETE /v1/devices/<token>` | opt out: the row and every copy of the token are deleted (404 when it was already gone; the app treats that as done) |
 
 A day held by the gate is served as `pending`. There is no access log. Device writes are rate
 limited per client address (in memory only, one minute) and new devices are capped per hour
@@ -191,6 +193,10 @@ start. `push.py`:
   Deletions happen only after a day's run finishes untripped.
 - Devices neither re-registered nor delivered to for 180 days are pruned (the app re-registers
   when opened; a delivered push counts as alive).
+- **Forgetting a device** (`Store._forget`): however a device goes, its token leaves `sends` with it.
+  Finished rows keep the day's counts under `off:<sha256 of date and token>` for a few days (`MARK_DAYS`;
+  longer while sending is off), so off and on again cannot send a day twice, then `anon:<random>`. `forget_removed_devices` clears tokens left
+  by older versions at every start; it logs only how many.
 
 ## Owner tools
 

@@ -84,7 +84,8 @@ sources are read, with an honest User-Agent, `Cache-Control: no-cache` and ETags
   is not waited for. The marquee ends with a date line; its weekday is cut before the comparison
   by position (one word ending the text after the last verse-ending danda and before the first
   comma), not from a list of spellings, so no verse word can be cut (`sources.py`, #446, after
-  three weekday spellings held days in November). Its opening may start on the range's first
+  three weekday spellings held days in November). The one other tail it accepts is `ਰਹਾਉ` plus the
+  weekday, printed without a danda (13 Dec 2026): the weekday goes and `ਰਹਾਉ` is still compared. Its opening may start on the range's first
   verse or on any printed heading line before it, such as a Vaar's salok label (#430).
 
 BaniDB is not used: its terms allow personal, non-commercial use only.
@@ -129,7 +130,9 @@ differ (1 when the page has fewer than 40 words; a page under 20 words never qua
 differing word is identical once the nine vowel signs (`ਾ ਿ ੀ ੁ ੂ ੇ ੈ ੋ ੌ`) are removed (consonants,
 independent vowels, virama, nukta, tippi, bindi and addak must match); exactly one run of that word
 count in the Ang window comes within 3 differing words of the page; and the run passes the same
-composition-end and heading rules as an exact match. The marquee veto then runs as usual. The day
+composition-end and heading rules as an exact match. The marquee veto then runs, word
+for word: the opening must equal the corpus, or equal hs.sgpc.net's own spelling of that run, so that
+SGPC's two pages agree (16 Dec 2026, Ang 608). The day
 is `decided_by = auto-variant`, its `reason` lists each word (source vs corpus, with the line id),
 and a `published_variant` alert tells the owner, who can `correct` it. Push treats it like any
 published day; `decided_by` and `reason` never reach a public surface. Examples: 6 Dec 2026 (Ang
@@ -227,7 +230,21 @@ publishes, `scheduled` devices at their own UTC slot. Sends are durable rows tha
 a circuit breaker stops a day's run when more than 5% of its first results are 4xx, and deletes
 nothing until a run finishes untripped. The device routes are `PUT` and `DELETE /v1/devices/<token>`;
 nothing about a reader is stored beyond the token, its APNs environment, the mode, the UTC slot
-schedule and the corpus fingerprint, and there is no access log. Which server a phone talks to is decided by the build: TestFlight
+schedule and the corpus fingerprint, and there is no access log.
+
+When a device goes (turned off, token rotated, reported gone by Apple, or unused for 180 days), its
+token goes from the send rows too, in the same transaction. The finished rows stay, so the day's
+counts and the circuit breaker still add up, but under a stand-in: for a few days a one-way hash of
+the token and the date, which only that same token can match, so turning the notification off and on
+again never sends a day twice; after that, a random value (changed at a start or
+by the daily clean-up, so later while sending is off). A phone whose token Apple rotates while a push
+to the old one is in flight may receive that day twice. A push already on its way when the reader
+turns it off may still arrive; its result is counted the same way. Every start, and once a day while
+sending is on, the service also clears any token left by an older version. The
+[state backup](../process/runbooks/hukamnama-service.md#state-backup-litestream-to-r2), where it is
+on, keeps earlier copies of the state until its own retention removes them.
+
+Which server a phone talks to is decided by the build: TestFlight
 builds use staging, App Store builds production.
 
 ## The public snapshot and the edge Worker

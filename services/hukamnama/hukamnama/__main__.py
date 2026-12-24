@@ -108,6 +108,8 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("date", nargs="?"); au.add_argument("--by"); au.add_argument("--reason")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    # httpx logs every request URL at INFO, and an APNs URL ends in the device token.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
     con = open_ro(args.db)
     fingerprint = scripture_sha256(con)
@@ -136,6 +138,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "serve":
+        forgotten = store.forget_removed_devices(now)
+        if forgotten:
+            logging.info("removed the tokens of %d device(s) no longer registered", forgotten)
         try:
             alerts = alerts_from_env(os.environ)
         except ValueError as e:

@@ -2,11 +2,14 @@
 separate file holding only decisions, observations, alerts and the audit trail."""
 from __future__ import annotations
 
+import hashlib
 import json
+import random
 import sqlite3
 import threading
+from contextlib import contextmanager
 from dataclasses import asdict
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from .corpus import Resolution
 
@@ -51,7 +54,8 @@ CREATE TABLE IF NOT EXISTS devices (
   suspect_days TEXT                -- JSON list of distinct Amritsar dates with BadDeviceToken
 );
 CREATE TABLE IF NOT EXISTS sends (
-  token TEXT NOT NULL,
+  token TEXT NOT NULL,             -- a registered device's token, or once the device is gone a
+                                   -- stand-in: off:<one-way day mark>, then anon:<random> (_forget)
   amritsar_date TEXT NOT NULL,
   state TEXT NOT NULL CHECK (state IN ('queued','inflight','sent','failed','suspect','gone')),
   attempts INTEGER NOT NULL DEFAULT 0,
@@ -69,9 +73,22 @@ PAUSED = "paused"                   # meta key: present while the owner has paus
 HELD_RANGE = "held_range:"          # meta key prefix: held_range:<date> -> the exact run a veto hold
                                     # had resolved (approve.py); never served, never a decision
 
+OFF, ANON = "off:", "anon:"         # sends.token stand-ins for a device we no longer hold (_forget)
+MARK_DAYS = 2                       # how long a day mark can still be recognised by its own token
+
 
 def _iso(t: datetime) -> str:
     return t.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
+def _mark(token: str, day: str) -> str:
+    """The stand-in for ``token`` on one day. APNs tokens are random and at least 32 bytes, so it
+    cannot be reversed or guessed; hashing the day in keeps two days from being linked."""
+    return OFF + hashlib.sha256(f"{day}:{token}".encode()).hexdigest()
+
+
+def _mark_cutoff(now: datetime) -> date:
+    return now.astimezone(timezone.utc).date() - timedelta(days=MARK_DAYS)
 
 
 class Store:
@@ -81,11 +98,25 @@ class Store:
         with self._lock:
             self._con.execute("PRAGMA journal_mode=WAL")
             self._con.execute("PRAGMA synchronous=FULL")
+            self._con.execute("PRAGMA secure_delete=ON")     # zeroes a removed token in the main file; the -wal
+                                                             # keeps older pages until it is overwritten
             self._con.executescript(SCHEMA)
 
     def _x(self, sql: str, args: tuple = ()) -> list[tuple]:
         with self._lock:
             return self._con.execute(sql, args).fetchall()
+
+    @contextmanager
+    def _tx(self):
+        """One write transaction under the lock: all of it, or none."""
+        with self._lock:
+            self._con.execute("BEGIN IMMEDIATE")
+            try:
+                yield self._con
+                self._con.execute("COMMIT")
+            except BaseException:
+                self._con.execute("ROLLBACK")
+                raise
 
     # -- decisions ---------------------------------------------------------------------------
     def decision(self, day: date) -> dict | None:
@@ -282,29 +313,77 @@ class Store:
         it already had is not pushed twice)."""
         t = _iso(now)
         sched = json.dumps(schedule, separators=(",", ":")) if schedule is not None else None
-        with self._lock:
-            con = self._con
-            con.execute("BEGIN IMMEDIATE")
-            try:
-                created = t
-                if replaces and replaces != token:
-                    old = con.execute("SELECT created_at FROM devices WHERE token = ?", (replaces,)).fetchone()
-                    if old is not None:
-                        created = min(old[0], t)
-                    con.execute("DELETE FROM devices WHERE token = ?", (replaces,))
-                    con.execute("DELETE FROM sends WHERE token = ? AND state IN ('queued','inflight')", (replaces,))
-                    con.execute("UPDATE OR IGNORE sends SET token = ? WHERE token = ?", (token, replaces))
-                new = con.execute("SELECT 1 FROM devices WHERE token = ?", (token,)).fetchone() is None
-                con.execute(
-                    "INSERT INTO devices (token, env, mode, schedule, scripture_sha256, created_at, registered_at) "
-                    "VALUES (?,?,?,?,?,?,?) ON CONFLICT(token) DO UPDATE SET env=excluded.env, mode=excluded.mode, "
-                    "schedule=excluded.schedule, scripture_sha256=excluded.scripture_sha256, "
-                    "registered_at=excluded.registered_at", (token, env, mode, sched, scripture, created, t))
-                con.execute("COMMIT")
-            except Exception:
-                con.execute("ROLLBACK")
-                raise
+        with self._tx() as con:
+            created = t
+            new = con.execute("SELECT 1 FROM devices WHERE token = ?", (token,)).fetchone() is None
+            if new:
+                self._recall(con, token, now)
+            if replaces and replaces != token:
+                old = con.execute("SELECT created_at FROM devices WHERE token = ?", (replaces,)).fetchone()
+                if old is not None:
+                    created = min(old[0], t)
+                else:
+                    self._recall(con, replaces, now)
+                con.execute("DELETE FROM devices WHERE token = ?", (replaces,))
+                # A day the old token had is not sent again to the new one, even if already queued.
+                con.execute("DELETE FROM sends WHERE token = ? AND +state = 'queued' AND amritsar_date IN "
+                            "(SELECT amritsar_date FROM sends WHERE token = ? AND +state = 'sent')", (token, replaces))
+                con.execute("UPDATE OR IGNORE sends SET token = ? WHERE token = ? "
+                            "AND state NOT IN ('queued','inflight')", (token, replaces))
+                self._forget(con, replaces, now)             # in flight, or a day the new token already has
+            con.execute(
+                "INSERT INTO devices (token, env, mode, schedule, scripture_sha256, created_at, registered_at) "
+                "VALUES (?,?,?,?,?,?,?) ON CONFLICT(token) DO UPDATE SET env=excluded.env, mode=excluded.mode, "
+                "schedule=excluded.schedule, scripture_sha256=excluded.scripture_sha256, "
+                "registered_at=excluded.registered_at", (token, env, mode, sched, scripture, created, t))
         return new
+
+    @staticmethod
+    def _forget(con: sqlite3.Connection, token: str, now: datetime) -> None:
+        """Take ``token`` out of ``sends``, keeping each finished row (the day's counts and the
+        circuit breaker read them) under a stand-in.
+
+        For ``MARK_DAYS`` the stand-in is a one-way mark of token and day, so a reader who turns
+        the notification off and on again is not sent the same day twice (``_recall``). Older rows
+        get a random one that nothing can match. A row not sent yet is deleted. One being sent
+        right now is closed; ``finish_send`` writes the real result on its mark. ``+state`` keeps
+        SQLite on the primary key: by the state index it would read every queued row."""
+        con.execute("DELETE FROM sends WHERE token = ? AND +state = 'queued'", (token,))
+        con.execute("UPDATE sends SET state='failed', last_status='device removed' "
+                    "WHERE token = ? AND +state = 'inflight'", (token,))
+        for (d,) in con.execute("SELECT amritsar_date FROM sends WHERE token = ? AND amritsar_date >= ?",
+                                (token, _mark_cutoff(now).isoformat())).fetchall():
+            con.execute("UPDATE OR IGNORE sends SET token = ? WHERE token = ? AND amritsar_date = ?",
+                        (_mark(token, d), token, d))
+        con.execute(f"UPDATE sends SET token = '{ANON}' || lower(hex(randomblob(16))) WHERE token = ?", (token,))
+
+    @staticmethod
+    def _recall(con: sqlite3.Connection, token: str, now: datetime) -> None:
+        """A device is back: give it the recent days it already had. A ``gone`` day comes back as
+        ``failed`` (still not retried); ``delete_gone`` protects the new registration as well."""
+        first = _mark_cutoff(now)
+        for i in range(MARK_DAYS + 2):                       # up to tomorrow in UTC: Amritsar is ahead
+            d = (first + timedelta(days=i)).isoformat()
+            con.execute("UPDATE OR IGNORE sends SET token = ?, state = CASE state WHEN 'gone' THEN 'failed' "
+                        "ELSE state END WHERE token = ? AND amritsar_date = ?", (token, _mark(token, d), d))
+
+    def forget_removed_devices(self, now: datetime) -> int:
+        """Take the token of every device no longer registered out of ``sends`` (rows written before
+        tokens were removed with their device), and turn day marks past ``MARK_DAYS`` into random
+        stand-ins. Runs at every start and daily; a second run changes nothing. Returns how many
+        tokens it removed."""
+        with self._tx() as con:
+            return self._sweep(con, now)
+
+    def _sweep(self, con: sqlite3.Connection, now: datetime) -> int:
+        tokens = [r[0] for r in con.execute(
+            "SELECT DISTINCT token FROM sends WHERE token NOT GLOB ? AND token NOT GLOB ? "
+            "AND token NOT IN (SELECT token FROM devices)", (OFF + "*", ANON + "*"))]
+        for tok in tokens:
+            self._forget(con, tok, now)
+        con.execute(f"UPDATE sends SET token = '{ANON}' || lower(hex(randomblob(16))) "
+                    "WHERE token GLOB ? AND amritsar_date < ?", (OFF + "*", _mark_cutoff(now).isoformat()))
+        return len(tokens)
 
     def set_env(self, token: str, env: str, was: str) -> bool:
         """Correct one device's APNs environment, only if it is still ``was``: a targeted write, so
@@ -321,11 +400,28 @@ class Store:
         with self._lock:
             return self._con.execute(sql, args).rowcount
 
-    def delete_device(self, token: str) -> bool:
-        with self._lock:
-            n = self._con.execute("DELETE FROM devices WHERE token = ?", (token,)).rowcount
-            self._con.execute("DELETE FROM sends WHERE token = ? AND state IN ('queued','inflight')", (token,))
+    def delete_device(self, token: str, now: datetime) -> bool:
+        """Delete the device and every copy of its token (``_forget``)."""
+        if token.startswith((OFF, ANON)):
+            return False                                     # a stand-in: that device is already gone
+        with self._tx() as con:
+            n = con.execute("DELETE FROM devices WHERE token = ?", (token,)).rowcount
+            self._forget(con, token, now)
         return n > 0
+
+    def delete_gone(self, day: date, now: datetime) -> int:
+        """Delete the devices Apple reported gone on ``day``, except one registered since that
+        answer: the row may have come from a token this one replaced, or from before the reader
+        turned the notification off and on again. Checked and deleted in one transaction."""
+        with self._tx() as con:
+            gone = [r[0] for r in con.execute(
+                "SELECT s.token FROM sends s JOIN devices d ON d.token = s.token "
+                "WHERE s.amritsar_date = ? AND s.state = 'gone' AND d.registered_at <= s.updated_at",
+                (day.isoformat(),))]
+            for tok in gone:
+                con.execute("DELETE FROM devices WHERE token = ?", (tok,))
+                self._forget(con, tok, now)
+        return len(gone)
 
     def device(self, token: str) -> dict | None:
         rows = self._x("SELECT token, env, mode, schedule, scripture_sha256, created_at, registered_at, suspect_days "
@@ -350,17 +446,22 @@ class Store:
             self._con.execute("UPDATE devices SET suspect_days = ? WHERE token = ?", (json.dumps(days), token))
         return len(days)
 
-    def prune_devices(self, older_than: datetime) -> int:
+    def prune_devices(self, older_than: datetime, now: datetime) -> int:
         """Drop devices neither re-registered nor delivered to since ``older_than`` (the app re-PUTs
-        when opened; a delivered push counts too, see ``mark_seen``)."""
-        with self._lock:
-            return self._con.execute("DELETE FROM devices WHERE registered_at < ?", (_iso(older_than),)).rowcount
+        when opened; a delivered push counts too, see ``mark_seen``), and their tokens in ``sends``."""
+        with self._tx() as con:
+            n = con.execute("DELETE FROM devices WHERE registered_at < ?", (_iso(older_than),)).rowcount
+            self._sweep(con, now)
+        return n
 
     # -- sends (push) --------------------------------------------------------------------------
     def enqueue(self, day: date, tokens: list[str], now: datetime) -> int:
         """Queue ``day`` for each token in ONE transaction; a token already queued or sent for the
-        day is left alone (at-least-once, never twice by design)."""
+        day is left alone (at-least-once, never twice by design), and one whose device was removed
+        since the caller listed it is not written back. Written in random order: row order outlives
+        the token (``_forget``), and token order would let one phone's days be matched up."""
         t = _iso(now)
+        tokens = random.sample(tokens, len(tokens))
         with self._lock:
             con = self._con
             con.execute("BEGIN IMMEDIATE")
@@ -368,7 +469,8 @@ class Store:
                 n = 0
                 for tok in tokens:
                     n += con.execute("INSERT OR IGNORE INTO sends (token, amritsar_date, state, next_at, updated_at) "
-                                     "VALUES (?,?, 'queued', ?, ?)", (tok, day.isoformat(), t, t)).rowcount
+                                     "SELECT token, ?, 'queued', ?, ? FROM devices WHERE token = ?",
+                                     (day.isoformat(), t, t, tok)).rowcount
                 con.execute("COMMIT")
             except Exception:
                 con.execute("ROLLBACK")
@@ -385,7 +487,8 @@ class Store:
             con.execute("BEGIN IMMEDIATE")
             try:
                 n = con.execute("UPDATE sends SET state='queued', attempts=0, next_at=?, updated_at=? "
-                                "WHERE amritsar_date=? AND state IN ('sent','failed')", (t, t, d)).rowcount
+                                "WHERE amritsar_date=? AND state IN ('sent','failed') "
+                                "AND token IN (SELECT token FROM devices)", (t, t, d)).rowcount
                 if con.execute("DELETE FROM meta WHERE key = ?", (f"push_breaker:{d}",)).rowcount:
                     con.execute("INSERT INTO audit (at, actor, action, amritsar_date, detail) VALUES (?,?,?,?,?)",
                                 (t, by, "breaker_cleared", d, "cleared by resend"))
@@ -418,16 +521,32 @@ class Store:
 
     def finish_send(self, token: str, day: str, state: str, status: str, now: datetime,
                     next_at: datetime | None = None) -> None:
+        """Record a claimed row's outcome. If the device was removed while its push was in flight,
+        the outcome goes on its day mark, so the day still counts it; a retry, or a push never tried, is dropped instead."""
         t = _iso(now)
-        self._x("UPDATE sends SET state=?, last_status=?, next_at=?, updated_at=? WHERE token=? AND amritsar_date=?",
-                (state, status, _iso(next_at) if next_at else t, t, token, day))
+        sql = "UPDATE sends SET state=?, last_status=?, next_at=?, updated_at=? WHERE token=? AND amritsar_date=?"
+        args = (state, status, _iso(next_at) if next_at else t, t)
+        with self._tx() as con:
+            if con.execute(sql, (*args, token, day)).rowcount == 0:
+                if state == "queued" or status == "skipped":
+                    self._drop_mark(con, token, day)
+                else:
+                    con.execute(sql, (*args, _mark(token, day), day))
+
+    @staticmethod
+    def _drop_mark(con: sqlite3.Connection, token: str, day: str) -> None:
+        """The removed device never got this day, so nothing is kept: as for a row still queued."""
+        con.execute("DELETE FROM sends WHERE token=? AND amritsar_date=?", (_mark(token, day), day))
 
     def defer_send(self, token: str, day: str, status: str, now: datetime, next_at: datetime) -> None:
         """Put a claimed row back in the queue untried (the run is paused): the claim's attempt is
         given back, so a pause never uses up a device's retries."""
         t = _iso(now)
-        self._x("UPDATE sends SET state='queued', attempts=max(0, attempts-1), last_status=?, next_at=?, "
-                "updated_at=? WHERE token=? AND amritsar_date=?", (status, _iso(next_at), t, token, day))
+        with self._tx() as con:
+            if con.execute("UPDATE sends SET state='queued', attempts=max(0, attempts-1), last_status=?, next_at=?, "
+                           "updated_at=? WHERE token=? AND amritsar_date=?",
+                           (status, _iso(next_at), t, token, day)).rowcount == 0:
+                self._drop_mark(con, token, day)
 
     def send(self, token: str, day: date) -> dict | None:
         rows = self._x("SELECT state, last_status, updated_at FROM sends WHERE token=? AND amritsar_date=?",
