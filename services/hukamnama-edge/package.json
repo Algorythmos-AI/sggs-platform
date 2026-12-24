@@ -4,6 +4,6 @@
   "type": "module",
   "description": "Serves the public Hukamnama API at the edge from the service's snapshot files.",
   "scripts": {
-    "test": "node --test test/core.test.mjs"
+    "test": "node --test test/core.test.mjs test/wrangler.test.mjs"
   }
 }
