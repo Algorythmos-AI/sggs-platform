@@ -179,14 +179,19 @@ def _cut_weekday(before_comma: str) -> str:
     It never cuts a Gurbani word: Gurbani has no commas, and the tail is cut only when it is one
     word ending in ਵਾਰ (every weekday name does) that follows a danda. Anything else stays in the
     opening, the comparison then fails on it word for word, and the day is held: the safe outcome.
+
+    One exception, also by position: the marquee can end on the refrain label with no danda after it
+    (``… ॥੧॥ ਰਹਾਉ ਐਤਵਾਰ, ੨੮ ਮੱਘਰ …``, 13 Dec 2026, Ang 634). Then the tail is exactly two words, the
+    first of them ਰਹਾਉ: the weekday goes and ਰਹਾਉ stays, so it is still compared.
     """
     s = locate_text(before_comma).rstrip()
     ends = list(_VERSE_END.finditer(s))
     if not ends:
         return s
-    tail = s[ends[-1].end():].strip()
-    if tail and len(tail.split()) == 1 and tail.endswith("ਵਾਰ") and is_gurmukhi_text(tail):
-        return s[:ends[-1].end()]
+    tail = s[ends[-1].end():].split()
+    label = tail[:1] == ["ਰਹਾਉ"]
+    if len(tail) == 1 + label and tail[-1].endswith("ਵਾਰ") and is_gurmukhi_text(tail[-1]):
+        return s[:ends[-1].end()] + (" ਰਹਾਉ" if label else "")
     return s
 
 
