@@ -52,10 +52,9 @@ Cost: Starter plus the 1 GB disk, about US$7–8 a month.
    `gh variable set HUKAMNAMA_STAGING_URL --repo Algorythmos-AI/sggs-platform --body https://sggs-hukamnama-staging.onrender.com`
 5. Dispatch `hukamnama-deploy` (Actions → hukamnama-deploy → Run) outside the freeze. It
    finishes when `/health.commit` equals the deployed SHA.
-6. `api-staging.gurbanisoul.com` is a custom domain on the service (Render → Custom Domains) with a
-   Cloudflare CNAME to `sggs-hukamnama-staging.onrender.com`, **DNS only** (grey cloud) so Render
-   issues and renews the certificate. TestFlight builds read the Hukamnama from that name. Done
-   2026-11-10.
+6. `api-staging.gurbanisoul.com` was a DNS-only CNAME to the service from 2026-11-10. Since 24 December
+   2026 it is the staging Worker's Custom Domain ([Staging behind the edge](#staging-behind-the-edge)).
+   The custom domain in Render stays: undoing that needs it.
 7. Turn on the state backup (next section).
 
 ## State backup: Litestream to R2
@@ -96,8 +95,8 @@ newest copy, and only when the disk is lost.
 
 ## Public snapshot: the bucket the edge Worker reads
 
-Production has it since 16 November 2026; staging does not yet (its bucket did not exist on
-24 December 2026; [Staging behind the edge](#staging-behind-the-edge) sets it up). The service can write each published day as a file to an
+Production has it since 16 November 2026; staging since
+24 December 2026 ([Staging behind the edge](#staging-behind-the-edge)). The service can write each published day as a file to an
 R2 bucket, which the edge Worker (`services/hukamnama-edge`) serves as the public API. To turn it on
 for one service, the owner:
 
@@ -118,7 +117,7 @@ translation layer to the files, and removing it takes the layer out on the next 
 
 ## The recording
 
-Off everywhere as of 24 December 2026; read [ADR-0016](../../adr/0016-hukamnama-audio.md) before turning
+On in staging since 24 December 2026, off in production; read [ADR-0016](../../adr/0016-hukamnama-audio.md) before turning
 it on. Staging first, then production, each in this order:
 
 1. Deploy the edge Worker from `services/hukamnama-edge` (it ignores a missing audio index).
@@ -126,8 +125,8 @@ it on. Staging first, then production, each in this order:
    and refuses to start without it.
 3. `python3 -m hukamnama audio status` lists what is kept. The log says `audio <date>: stored`. The
    archive fills in newest first, about one day a minute.
-4. Check the two answers a player depends on, against that environment's Worker (for staging, set
-   `API` to the address `wrangler deploy` printed): `206` with `content-range: bytes 0-1/<size>`, then
+4. Check the two answers a player depends on, against that environment's Worker (staging:
+   `API=https://api-staging.gurbanisoul.com`): `206` with `content-range: bytes 0-1/<size>`, then
    `200` with the whole size in `content-length`.
 
    ```bash
@@ -137,8 +136,7 @@ it on. Staging first, then production, each in this order:
    curl -sI "$URL"
    ```
 
-Only the Worker adds the `audio` block. The service's own `/v1/hukamnama/…`, which TestFlight builds on
-staging read directly, never carries it.
+Only the Worker adds the `audio` block. The service's own `/v1/hukamnama/…` never carries it.
 
 To take recordings away:
 
@@ -152,9 +150,9 @@ A player may keep a file it already has for up to a day.
 
 ## Staging behind the edge
 
-**Not done yet.** Today `api-staging.gurbanisoul.com` points straight at the service, so test builds
-never see a recording. These steps, all the owner's, put the staging Worker in front of it, as in
-production. Test builds and the staging website keep the same address. Do it outside 05:00–14:00 IST:
+**Done on 24 December 2026**, with the recording switched on the same day. Kept as the record, and for
+doing it again. Before it, `api-staging.gurbanisoul.com` pointed straight at the service, so test builds
+never saw a recording. The steps put the staging Worker in front of it, as in production. Test builds and the staging website keep the same address. Do it outside 05:00–14:00 IST:
 between steps 7 and 8 the address answers nothing for a few minutes, and the service deploys refuse
 to run in their morning freeze.
 
@@ -212,9 +210,6 @@ Nothing a reader uses changes before step 7, and production is not touched at an
 (`api-staging` → `sggs-hukamnama-staging.onrender.com`, **DNS only**). The service never stopped
 answering behind it. The recording alone goes off with `HUKAMNAMA_AUDIO=off`.
 
-Afterwards, change the three places in this page that describe staging as unprotected: step 6 of the
-one-time setup, the table below, and the note that staging never carries `audio`.
-
 ## Behind the edge: whose address a request is limited by
 
 The device routes and every read are rate-limited per client address (writes 20 a minute, reads
@@ -223,14 +218,14 @@ that is depends on two settings:
 
 | Setting | Effect |
 |---|---|
-| neither (staging today) | the first `X-Forwarded-For` entry, as Render's proxy sets it |
-| `HUKAMNAMA_ORIGIN_SECRET` | only a request carrying the same value in `X-Origin-Auth` may name its address (`X-Client-IP`, set by the edge Worker from what Cloudflare saw); any other request is limited by its socket's own address, so a caller cannot pick a bucket by sending a header |
+| neither | the first `X-Forwarded-For` entry, as Render's proxy sets it |
+| `HUKAMNAMA_ORIGIN_SECRET` (staging today) | only a request carrying the same value in `X-Origin-Auth` may name its address (`X-Client-IP`, set by the edge Worker from what Cloudflare saw); any other request is limited by its socket's own address, so a caller cannot pick a bucket by sending a header |
 | `HUKAMNAMA_ORIGIN_REQUIRED=on` as well | `/v1/*` answers `403` to anything that did not come through the edge; `/health` stays open for Render and the dead-man check |
 
 Set the same secret on the Worker (`npx wrangler secret put ORIGIN_SECRET`) and on Render, the
 Worker first. Turn `HUKAMNAMA_ORIGIN_REQUIRED` on only when every caller goes through the edge:
-the iOS app and the website's page function call this host directly on staging today. Required
-without a secret refuses everyone.
+on staging the CI checks (`HUKAMNAMA_STAGING_URL`) read the service directly, so it stays off there.
+Required without a secret refuses everyone.
 
 ## Every morning (automatic)
 
@@ -403,8 +398,8 @@ its own date (`services/hukamnama-edge/README.md`). It needs nothing on the serv
 - Deployed 2026-12-03 (Worker version `ad1e59d5`; the pre-stopgap version is `54627d41`, the
   `wrangler rollback` target). Confirmed the same day with an App Store 1.7.7 install: it sent
   `Gurbani%20Soul/1 CFNetwork/3896.200.61 Darwin/27.2.0` and took the fallback. That agent is pinned
-  in `test/core.test.mjs`. A developer-built app talks to staging, which is not behind the Worker,
-  so only a store or TestFlight-appstore install can confirm this.
+  in `test/core.test.mjs`. At the time staging was not behind the Worker, so only a
+  store or TestFlight-appstore install could confirm it.
 - Remove the stopgap (and `APP_UA`) once iOS 1.7.7 is no longer in use.
 
 ## Not yet
