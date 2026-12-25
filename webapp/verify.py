@@ -283,6 +283,30 @@ def _make_verdict(candidates, exact_hit, claim_clean, claim_tn, is_gurmukhi, cur
         },
     }
 
+def _equal_line_on_ang(cur, ang, verdict, best_row, claim_clean, claim_tn, claim_lower, is_gurmukhi):
+    """The line on the claimed Ang that supports the verdict as well as best_row does, or None.
+
+    Many lines are printed on more than one Ang. The ladder keeps the first of them, so a caller
+    who names another of those Angs is right too. The same test that earned the verdict is applied
+    to the claimed Ang: the whole line, the fragment, or a score at least as high.
+    """
+    best_ratio = _score(best_row, claim_clean, claim_tn, is_gurmukhi)
+    needle = claim_clean if is_gurmukhi else claim_tn
+    cur.execute("SELECT id FROM lines WHERE ang = ? ORDER BY id", (ang,))
+    for (rid,) in cur.fetchall():
+        row = _fetch_line(cur, rid)
+        if verdict == "VERIFIED_EXACT":
+            same = (_clean_gurmukhi(row["gurmukhi"]) == claim_clean if is_gurmukhi
+                    else (row["translit"] or "").lower().strip() == claim_lower)
+        elif verdict == "VERIFIED_PARTIAL":
+            hay = _clean_gurmukhi(row["gurmukhi"]) if is_gurmukhi else (row["translit_norm"] or "")
+            same = f" {needle} " in f" {hay} "
+        else:
+            same = _score(row, claim_clean, claim_tn, is_gurmukhi) >= best_ratio
+        if same:
+            return row
+    return None
+
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
@@ -334,6 +358,12 @@ def verify(claim: str, ang: Optional[int] = None, db_path: str = DB_PATH) -> dic
         result = _make_verdict(candidates, exact_hit, claim_clean, claim_tn, is_g, cur)
 
         best_row: Optional[dict] = result.pop("_best_row", None)
+        if best_row and ang is not None and best_row["ang"] != ang:
+            on_claimed = _equal_line_on_ang(cur, ang, result["verdict"], best_row, claim_clean,
+                                            claim_tn, nfc.lower().strip(), is_g)
+            if on_claimed:
+                best_row = on_claimed
+                result["matched_line_id"] = on_claimed["id"]
         actual_ang = best_row["ang"] if best_row else None
 
         # Ang modifier

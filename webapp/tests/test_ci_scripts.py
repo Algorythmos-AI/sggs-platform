@@ -1,5 +1,5 @@
 """Unit tests for the CI deploy helpers (run with the webapp suite)."""
-import contextlib, io, re, sys, tempfile, unittest
+import contextlib, io, os, re, subprocess, sys, tempfile, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts" / "ci"))
 import check_static_fresh as fresh  # noqa: E402
@@ -52,6 +52,48 @@ class WaitForChecks(unittest.TestCase):
         self.assertNotIn("matrix:", job.group(1), "the playwright job must not become a matrix")
         for project in ("desktop", "mobile"):
             self.assertIn(f"npx playwright test --project={project}", job.group(1))
+
+
+class WaitPrChecks(unittest.TestCase):
+    """scripts/ci/wait_pr_checks.sh against a stand-in `gh`: only checks it has read can pass."""
+    SCRIPT = Path(__file__).resolve().parents[2] / "scripts/ci/wait_pr_checks.sh"
+
+    def run_with(self, checks):
+        with tempfile.TemporaryDirectory() as tmp:
+            gh = Path(tmp, "gh")
+            gh.write_text("#!/usr/bin/env bash\ncase \"$*\" in\n"
+                          "*headRefOid*) echo abc1234def;;\n*check-runs*) echo '2 0';;\n"
+                          f"'pr checks'*) {checks};;\n*mergeStateStatus*) echo CLEAN;;\nesac\n")
+            Path(tmp, "sleep").write_text("#!/usr/bin/env bash\n")
+            for f in Path(tmp).iterdir():
+                f.chmod(0o755)
+            return subprocess.run(["bash", str(self.SCRIPT), "1"], capture_output=True, text=True,
+                                  env={**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}"})
+
+    def test_passing_checks_pass(self):
+        r = self.run_with("printf 'python\\tpass\\t1m\\turl\\n'")
+        self.assertEqual((r.returncode, r.stdout.splitlines()[-1]), (0, "RESULT: ALL CHECKS PASSED"))
+
+    def test_a_failed_check_fails(self):
+        r = self.run_with("printf 'python\\tfail\\t1m\\turl\\n'; exit 1")
+        self.assertEqual((r.returncode, r.stdout.splitlines()[-1]), (1, "RESULT: NOT ALL GREEN"))
+
+    def test_checks_that_cannot_be_read_never_pass(self):
+        r = self.run_with("echo 'HTTP 502' >&2; exit 1")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("UNKNOWN", r.stdout.splitlines()[-1])
+
+
+class StaticAnalysis(unittest.TestCase):
+    def test_bandit_covers_every_python_folder_and_can_fail(self):
+        root = WORKFLOWS.parents[1]
+        wf = (WORKFLOWS / "security.yml").read_text()
+        step = wf.split("- name: bandit (python)")[1].split("- name:")[0]
+        self.assertNotIn("|| true", step)
+        self.assertRegex(step, r"(?m)^ *bandit -q -r .* -lll( |$)")
+        files = subprocess.run(["git", "ls-files", "*.py"], cwd=root, capture_output=True, text=True, check=True).stdout
+        folders = {f.split("/")[0] for f in files.split()}
+        self.assertEqual(folders, set(re.search(r"dirs=\((.*?)\)", step).group(1).split()))
 
 
 class StaticFreshness(unittest.TestCase):

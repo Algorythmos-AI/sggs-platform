@@ -611,9 +611,9 @@ def blob_search(q, limit, offset):
         if not scored: return None
         scored.sort(key=lambda x: -x[0])
         out = []
-        for _, r in scored[:max(limit, 3)]:
+        for _, r in scored[offset:offset + limit]:
             r.pop('norm_blob', None); out.append(r)
-        return out[offset:offset + limit] or None
+        return out or None
     except sqlite3.OperationalError:
         return None
 

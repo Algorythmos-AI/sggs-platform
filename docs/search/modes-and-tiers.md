@@ -52,6 +52,9 @@ on the waterfall poster. On GitHub, the table below lists the same tiers.
 | Single-token theme | nothing yet, one token | the concept index | `theme` |
 | Top-up | any tier, < 3 results, honorifics present | the honorific-dropped results appended | `… + honorific-dropped` |
 
+The skeleton-blob tier finds nothing with the current dataset: it reads a `norm_blob` column that
+the pinned database does not have, so it is skipped and the next tier runs.
+
 ## Ranking
 
 Every FTS tier ranks with SQLite's `bm25` and column weights **10 · 5 · 4 · 3 · 3 · 1** for `text`,
