@@ -159,7 +159,7 @@ def main(argv=None) -> int:
     for p in problems[:50]:
         print(f"::error::{p}")
     if problems:
-        print(f"RESULT: FAIL — {len(problems)} difference(s); replay with --seed {seed}")
+        print(f"RESULT: FAIL — {len(problems)} problem(s); replay with --seed {seed}")
         return 1
     print("RESULT: PASS — every sampled line and Ang is byte-identical to the pinned database"
           + (f" ({len(unchecked)} standby origin(s) not checked)" if unchecked else ""))
