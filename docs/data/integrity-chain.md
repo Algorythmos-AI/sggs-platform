@@ -82,7 +82,7 @@ response that changed by one byte blocks the release ([contract and OpenAPI](../
 Between releases nothing is assumed. The data canary samples production and compares it, byte for
 byte, with the pinned database:
 
-<!-- sggs:code file="tools/data_canary.py" lines="1-19" -->
+<!-- sggs:code file="tools/data_canary.py" lines="1-20" -->
 Source: [`tools/data_canary.py`](../../tools/data_canary.py) — its docstring states exactly what is compared.
 
 `.github/workflows/data-canary.yml` runs it every six hours against the API origin **and** through the

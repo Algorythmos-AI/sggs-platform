@@ -2,11 +2,16 @@
 
 Offline: a tiny database stands in for the pin and a fake fetcher for the origins.
 """
+import contextlib
+import email.message
 import importlib.util
+import io
 import sqlite3
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("data_canary", ROOT / "tools/data_canary.py")
@@ -59,7 +64,13 @@ class DataCanary(unittest.TestCase):
         self.tmp.cleanup()
 
     def run_canary(self, fetch):
-        return dc.run(self.db, ["https://origin.test"], sample=10, n_angs=0, seed=7, fetch=fetch)
+        problems, unchecked = dc.run(self.db, ["https://origin.test"], sample=10, n_angs=0, seed=7, fetch=fetch)
+        self.assertEqual(unchecked, [])
+        return problems
+
+    def exit_code(self, *results):
+        with mock.patch.object(dc, "run", return_value=results), contextlib.redirect_stdout(io.StringIO()):
+            return dc.main(["--origin", "https://origin.test", "--seed", "7"])
 
     def test_identical_origin_passes(self):
         self.assertEqual(self.run_canary(_server(ROWS)), [])
@@ -77,11 +88,33 @@ class DataCanary(unittest.TestCase):
         self.assertTrue(any("line 4: not served" in p for p in problems), problems)
         self.assertTrue(any("Ang 1430: served 0 lines, pinned 1" in p for p in problems), problems)
 
-    def test_unreachable_origin_fails(self):
+    def test_unreachable_origin_is_unchecked_not_different(self):
         def down(url):
-            raise RuntimeError("connection refused")
-        problems = self.run_canary(down)
-        self.assertEqual(problems, ["https://origin.test: connection refused"])
+            raise dc.Unreachable("connection refused")
+        problems, unchecked = dc.run(self.db, ["https://origin.test"], sample=10, n_angs=0, seed=7, fetch=down)
+        self.assertEqual(problems, [])
+        self.assertEqual(unchecked, ["https://origin.test: could not be checked: connection refused"])
+
+    def test_a_difference_survives_a_later_rate_limit(self):
+        serve = _server(ROWS, alter=(2, "gurmukhi", "x"))
+
+        def flaky(url):
+            if "/api/ang/" in url:
+                raise dc.Unreachable("429")
+            return serve(url)
+        problems, unchecked = dc.run(self.db, ["https://origin.test"], sample=10, n_angs=0, seed=7, fetch=flaky)
+        self.assertEqual((len(problems), len(unchecked)), (1, 1))
+
+    def test_any_other_error_is_a_difference(self):
+        def gone(url):
+            raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+        self.assertEqual(len(self.run_canary(gone)), 1)
+
+    def test_exit_codes(self):
+        self.assertEqual(self.exit_code([], []), 0)
+        self.assertEqual(self.exit_code(["differs"], []), 1)
+        self.assertEqual(self.exit_code(["differs"], ["429"]), 1)   # a difference always wins
+        self.assertEqual(self.exit_code([], ["429"]), 3)
 
     def test_anchor_angs_are_always_checked(self):
         seen = []
@@ -92,6 +125,47 @@ class DataCanary(unittest.TestCase):
         self.run_canary(spy)
         for ang in (1, 712, 1430):
             self.assertIn(f"https://origin.test/api/ang/{ang}", seen)
+
+
+class Retries(unittest.TestCase):
+    """get_json against a fake network: how long it waits, and how it gives up."""
+
+    def get(self, *answers):
+        with mock.patch.object(dc.urllib.request, "urlopen", side_effect=answers), \
+                mock.patch.object(dc.time, "sleep") as sleep:
+            try:
+                result = dc.get_json("https://origin.test/api/lines?ids=1")
+            except Exception as e:
+                result = e
+        return result, [c.args[0] for c in sleep.call_args_list]
+
+    @staticmethod
+    def http(code, retry_after=None):
+        headers = email.message.Message()
+        if retry_after:
+            headers["Retry-After"] = retry_after
+        return urllib.error.HTTPError("https://origin.test", code, "no", headers, None)
+
+    def test_a_rate_limit_is_waited_out(self):
+        result, waits = self.get(self.http(429), self.http(429), io.BytesIO(b'{"lines": []}'))
+        self.assertEqual((result, waits), ({"lines": []}, [20, 40]))
+
+    def test_retry_after_is_honoured_and_capped(self):
+        ok = io.BytesIO(b"{}")
+        self.assertEqual(self.get(self.http(429, "60"), self.http(429, "9999"), ok)[1], [60, 120])
+
+    def test_giving_up_says_why(self):
+        result, waits = self.get(*[self.http(429)] * dc.RETRIES)
+        self.assertIsInstance(result, dc.Unreachable)
+        self.assertIn("429", str(result))
+        self.assertEqual(waits, [20, 40, 80])                       # no wait after the last attempt
+
+    def test_a_server_error_is_retried_quickly(self):
+        self.assertEqual(self.get(self.http(503), io.BytesIO(b"{}")), ({}, [3]))
+
+    def test_a_client_error_is_not_retried(self):
+        result, waits = self.get(self.http(404))
+        self.assertEqual((result.code, waits), (404, []))
 
 
 if __name__ == "__main__":

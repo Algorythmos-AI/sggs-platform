@@ -4,7 +4,9 @@ name: data-canary
 # pins? A random sample of lines (/api/lines) and whole Angs (/api/ang/N, plus Angs 1, 712 and
 # 1430) is fetched from the API origin and through the public site (Vercel CDN), and compared
 # byte for byte with the pinned database from sggs-data. The golden contract is replayed too.
-# A difference opens one issue (or comments on the open one); it never redeploys by itself.
+# A difference opens one issue (or comments on the open one); it never redeploys by itself. An origin
+# that would not answer (rate limited, down) fails the run too, under its own title: the text was not
+# compared, so it is not reported as wrong. That second issue closes itself on the next green run.
 # Replay a failure locally with the printed seed:  python3 tools/data_canary.py --seed N --origin …
 
 on:
@@ -41,7 +43,12 @@ jobs:
       - uses: ./.github/actions/fetch-dataset
         with: { token: "${{ secrets.SGGS_READ_TOKEN || github.token }}" }
       - name: Served scripture == pinned database (API origin and public site)
-        run: python3 canary/tools/data_canary.py --db db/sggs.sqlite --origin "$API" --origin "$SITE" --sample 500 --angs 12
+        id: canary
+        run: |
+          code=0
+          python3 canary/tools/data_canary.py --db db/sggs.sqlite --origin "$API" --origin "$SITE" --sample 500 --angs 12 || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"   # 1 = a difference, 3 = an origin could not be checked
+          exit "$code"
       - name: Golden contract over HTTP (production API)
         run: python3 tools/contract_http.py --base "$API"
 
@@ -50,12 +57,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CODE: ${{ steps.canary.outputs.code }}
         run: |
           title="data-canary: production does not serve the pinned scripture"
           body="The data canary failed — see ${RUN_URL} (the log prints the seed to replay it). Treat as P1: compare the served commit (/api/health) and dataset with dataset.lock.json; purge the Vercel cache if only the public site differs; roll back per docs/process/runbooks/rollback.md."
+          if [ "$CODE" = 3 ]; then
+            title="data-canary: production could not be checked"
+            body="The data canary got no answer from an origin (rate limited or down) — see ${RUN_URL}. No difference from the pinned scripture was found, but the check did not finish. One run is usually a rate limit; if it repeats, check the origin with /api/health and the uptime workflow. This issue closes itself on the next green run."
+          fi
           existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')"
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
           else
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
           fi
+
+      # Only the "could not be checked" issue: a reported difference is closed by a person.
+      - name: close the not-checked issue once the canary passes
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="data-canary: production could not be checked"
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then gh issue close "$existing" --repo "$GITHUB_REPOSITORY" --comment "The canary passes again: ${RUN_URL}"; fi

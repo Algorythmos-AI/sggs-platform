@@ -14,3 +14,10 @@ df69071daee907fc8d35064669cab3b01984312b:webapp/tests/test_docs_deploy_scripts.p
 # Not a credential: a Swift type name (`NitnemProgressReading…`) in the pre-split iOS sources that the
 # generic-api-key rule's entropy check matches. Flagged by gitleaks 8.30 on 2026-12-04.
 cb50da0217ac7efdc1d99921691d33e7fdf1cb6c:ios/App/Shared/NitnemProgressReading.swift:generic-api-key:5
+
+# Not credentials, all three flagged by the Monday history scan from 2026-12-07 on. The first is a line range and
+# its SHA-256 of public scripture (31072-31092-…), since split up in the test. The other two are Cloudflare's
+# page scripts (cache-busting and beacon ids) in saved copies of SGPC's public Hukamnama page.
+aeb2190f488b5dc43ac0628bcecece7ab1153b2c:services/hukamnama/tests/test_engine.py:generic-api-key:254
+aeb2190f488b5dc43ac0628bcecece7ab1153b2c:services/hukamnama/tests/fixtures/hs-2026-11-29-archived.html:generic-api-key:204
+aeb2190f488b5dc43ac0628bcecece7ab1153b2c:services/hukamnama/tests/fixtures/hs-2026-12-06.html:generic-api-key:204
