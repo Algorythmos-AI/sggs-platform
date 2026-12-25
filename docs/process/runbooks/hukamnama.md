@@ -87,7 +87,8 @@ python -m hukamnama audio   status                                  # and hide /
 `<date>` is the **Amritsar** date, `YYYY-MM-DD`. Every one of these except `show` and `audio status` writes the
 `audit` table with your name and reason. `approve` and `hold` overwrite the day's decision; an
 automatic publish never replaces an owner decision afterwards. The `audio` commands act on the
-recording only, never the text ([the service runbook](hukamnama-service.md#the-recording)). `correct` works only on a
+recording only, never the text ([the service runbook](hukamnama-service.md#the-recording)); on
+2026-12-25 only staging's build had them. `correct` works only on a
 published day (use `approve` for a held or undecided one). A change made this way reaches the snapshot files within one
 poll interval.
 
