@@ -154,9 +154,9 @@ Store Connect, redirects permanently to `/en/privacy`:
 
 These are open and tracked here so nobody mistakes them for guarantees:
 
-- **Static analysis does not block.** bandit runs with `|| true` and semgrep with
-  `continue-on-error`, so their findings never fail a check (the `static-analysis` check,
-  required on `main`, fails only on actionlint). The secret scan (`secrets`) and `npm audit`
+- **Static analysis blocks only in part.** The `static-analysis` check, required on `main`, fails
+  on actionlint and on a high-severity bandit finding. Lower bandit findings are only reported, and
+  semgrep runs with `continue-on-error`. The secret scan (`secrets`) and `npm audit`
   (`deps`) are required checks.
 - **Not every Action is pinned to a SHA.** The deploy and docs workflows are; `web-ci`,
   `security`, `e2e` and several others use version tags. (gitleaks itself is a pinned release

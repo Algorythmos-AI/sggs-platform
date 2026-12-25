@@ -73,8 +73,12 @@ jobs:
           python-version-file: ".python-version"
       - name: bandit (python)
         run: |
-          pip install bandit
-          bandit -r webapp pipeline -ll || true
+          set -euo pipefail
+          pip install bandit==1.9.4   # pinned: a new release's rules must not fail an unrelated change
+          dirs=(webapp services tools scripts)
+          for d in "${dirs[@]}"; do [ -d "$d" ] || { echo "::error::bandit: $d does not exist"; exit 1; }; done
+          bandit -r "${dirs[@]}" -ll --exit-zero   # medium and above: reported
+          bandit -q -r "${dirs[@]}" -lll           # high: fails the job
       - name: semgrep (OSS rulesets)
         uses: returntocorp/semgrep-action@v1
         with:

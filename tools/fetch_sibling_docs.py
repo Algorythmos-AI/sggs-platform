@@ -108,7 +108,8 @@ def fetch_blob(repo: str, blob: str) -> bytes:
 
 
 def git_blob_sha(content: bytes) -> str:
-    return hashlib.sha1(b"blob %d\0" % len(content) + content).hexdigest()
+    # git's own object id, not a security hash
+    return hashlib.sha1(b"blob %d\0" % len(content) + content, usedforsecurity=False).hexdigest()
 
 
 def normalise(raw: bytes, src: dict, path: str) -> bytes:

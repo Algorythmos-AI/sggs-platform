@@ -44,7 +44,8 @@ if the numbers on the poster stop matching them.
 
 **The Ang modifier.** When the caller claims an Ang and a line was matched, the verdict gains
 `+ANG_MATCH` or `+ANG_MISMATCH(actual=N)`. A mismatch is still a found line — the quotation exists,
-just not where the caller said.
+just not where the caller said. Many lines are printed on more than one Ang: when a line on the
+claimed Ang fits the claim as well as the best match does, the answer is that line, with `+ANG_MATCH`.
 
 <!-- sggs:code file="webapp/verify.py" symbol="_make_verdict" -->
 Source: [`webapp/verify.py` · `_make_verdict`](../../webapp/verify.py) — the ladder, read from the file at build time.
