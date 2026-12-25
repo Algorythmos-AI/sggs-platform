@@ -5,8 +5,8 @@ covers: "webapp/serve.py#_CACHEABLE, webapp/serve.py#_CACHE_IMMUTABLE, webapp/se
 sidebar:
   order: 3
 verified:
-  commit: c5806fdd
-  date: "2026-11-22"
+  commit: 7844d4f2
+  date: "2026-12-25"
 ---
 # Versioning and caching
 

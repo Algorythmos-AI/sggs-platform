@@ -5,8 +5,8 @@ covers: "webapp/serve.py#ROUTES, webapp/serve.py#api, webapp/serve.py#readiness,
 sidebar:
   order: 4
 verified:
-  commit: c5806fdd
-  date: "2026-11-22"
+  commit: 7844d4f2
+  date: "2026-12-25"
 ---
 # Request lifecycle
 
