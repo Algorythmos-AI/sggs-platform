@@ -84,19 +84,18 @@ A **Live Activity** (opt-in in settings) shows the bani being read and a percent
 Screen and in the Dynamic Island; it never shows a verse. The widgets read only what the app writes
 to the App Group ([privacy and on-device data](privacy-and-on-device-data.md)).
 
-## Hukamnama · Sri Harmandir Sahib (TestFlight only)
+## Hukamnama · Sri Harmandir Sahib
 
 The daily Hukamnama taken at Sri Harmandir Sahib, Amritsar, as a push, a sheet, a Nitnem card and
 a widget (gurbani-soul-ios #127, #128, #130; checked against the app's `main` on 2026-11-12,
-version 1.6.4). It is a separate feature from the Hukam of the day above, which it never replaces
+version 1.6.4; where it ships, on 2026-12-25). It is a separate feature from the Hukam of the day above, which it never replaces
 and is never called. The server side is [the Hukamnama service](../architecture/hukamnama.md).
 
-- **Where it ships.** Only in TestFlight builds: `testflight_archive.sh` switches it on for the
-  `testflight` channel alone (`HUKAMNAMA_ENABLED=YES` and the `HUKAMNAMA_WIDGET` compilation
-  condition), and those builds talk to the staging service. An App Store archive compiles it out
-  while the G3 copy review (`docs/review/g3-hukamnama.md`, `REVIEWED: false`) is unsigned, which
-  `HukamnamaGates` in `ios/tests/test_ios_gates.py` enforces. The privacy text and the App Store
-  label (G4) must also change before it is switched on there.
+- **Where it ships.** In TestFlight builds from 1.6.4, and in App Store builds since 1.7.7, once the
+  G3 copy review (`docs/review/g3-hukamnama.md`, `REVIEWED: true`) and the G4 privacy review were
+  signed. App Store builds talk to the production service, TestFlight builds to staging:
+  `testflight_archive.sh` overrides the address for the `testflight` channel. `HukamnamaGates` in
+  `ios/tests/test_ios_gates.py` refuses a Release build that shows it without the signed review.
 - **Opt-in.** A toggle in Reminders asks for notification permission and registers the device
   (`PUT /v1/devices/<token>`): "as soon as it's published" or "at a time I choose" (a schedule of
   UTC slots built on the device; no zone name leaves it). Turning it off, or losing permission,

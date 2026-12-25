@@ -5,8 +5,8 @@ covers: "frontend/src/layouts/*.astro, frontend/src/hukamnama.ts, frontend/src/c
 sidebar:
   order: 7
 verified:
-  commit: c5806fdd
-  date: "2026-11-22"
+  commit: 7844d4f2
+  date: "2026-12-25"
 ---
 # The website
 
@@ -40,7 +40,7 @@ The build holds two properties that are deliberately kept apart
 
 | | Layout | Pages | Scripts it loads |
 |---|---|---|---|
-| **Gurbani Soul** (the app's home) | `Marketing.astro` | under each enabled language: `/en`, `/en/features`, `/en/watch`, `/en/learn/*`, `/en/contribute`, `/en/developers`, `/en/privacy`, `/en/support`, and the same under `/pa` and `/fr`; `/en/hukamnama` and its dated pages are filled by the server | `landing.ts` only (it never imports the Knowledge Base code), Vercel Web Analytics on `gurbanisoul.com` |
+| **Gurbani Soul** (the app's home) | `Marketing.astro` | under each enabled language: `/en`, `/en/features`, `/en/watch`, `/en/learn/*`, `/en/contribute`, `/en/developers`, `/en/privacy`, `/en/support`, and the same under `/pa` and `/fr`; `/en/hukamnama` and its dated pages are filled by the server | `landing.ts` (it never imports the Knowledge Base code), plus `hero-hukam.ts` on the home page; Vercel Web Analytics on `gurbanisoul.com`, which also counts a few named clicks ([security and privacy](security-and-privacy.md)) |
 | **Sri Guru Granth Sahib Ji Knowledge Base** | `Base.astro` | `/library` (its home), `/search`, `/reader`, `/nitnem`, `/browse`, `/themes`, `/lineage`, `/trail`, `/analytics`, `/constellation`, `/raag-clock`, `/divergence`, `/404` | `core`, `panel`, `studytrail`, `saroop` on every page, plus the page's own controller; no analytics. Since the Hukamnama launch its Read row and footer also link `/en/hukamnama` |
 
 The marketing pages are `frontend/src/pages/[lang]/*.astro`, built once per enabled language; the
@@ -101,7 +101,8 @@ function ([bounded contexts and the gateway](bounded-contexts-and-gateway.md)).
 | `/constellation` | `analytics/constellation`, `analytics/sky`, `analytics/pair`, `analytics/theme`, `timing/clock` (the This hour lens) |
 | `/raag-clock`, `/divergence` | `timing/clock`, `timing/divergence` |
 
-The Gurbani Soul pages make no API calls.
+The Gurbani Soul pages make no `/api` calls. The home page makes one request, for its
+[Hukamnama card](#the-home-pages-hukamnama-card).
 
 ### The Hukamnama pages: filled by the server
 
@@ -123,10 +124,10 @@ On Vercel the pages are answered by the `all` API function, per environment:
 
 - **Routing.** An environment that names `hukamnama_api` in `gateway/routes.json` gets generated
   rewrites to `/api/svc/all` for `/(en|pa|fr)/hukamnama`, the dated form, the month form, the two
-  feeds, the Hukamnama sitemap and the embed. Both environments name it: staging
+  feeds, the Hukamnama sitemap, the embed and the home page's card data. Both environments name it: staging
   `https://api-staging.gurbanisoul.com`, production `https://api.gurbanisoul.com` since the 1.7.0
-  launch (#418). On 2026-11-22 (checked) gurbanisoul.com answered `/en/hukamnama`, a month page,
-  both feeds, the sitemap and the embed with 200. Removing that key and re-running
+  launch (#418). On 2026-12-25 (checked) gurbanisoul.com answered `/en/hukamnama`, a month page,
+  both feeds, the sitemap, the embed and the card data with 200. Removing that key and re-running
   `gen_gateway.py` returns the paths to the static site.
 - **Which API.** The generated `all` entry sets `HUKAMNAMA_API` from that file, chosen by Vercel's
   `VERCEL_ENV` (staging is a preview deployment), so a production deployment can never read
@@ -276,7 +277,7 @@ under the same switch and routing as the pages.
 ### The Developers page
 
 `/{lang}/developers` (`frontend/src/pages/[lang]/developers.astro`) explains the public Hukamnama
-API to the people who will call it: a first request, the routes, the record's fields, how to check
+API to the people who will call it: a first request (curl and Python), the routes, the record's fields, how to check
 the text against `range_sha256`, how to show and credit it, the embed snippet, the feeds, limits
 and the terms. It is an ordinary static, translated page in the legal-page frame, with no script
 of its own.
@@ -313,10 +314,11 @@ of its own.
 
 All of these follow `HUKAMNAMA_LIVE` (`frontend/src/hukamnama.ts`), so none appears before launch:
 
-- **The marketing site** (#423): a "Hukamnama" item in the top bar and the menu sheet
-  (`MarketingNav.astro`), the Hukamnama page and the Developers page in the footer's Product column
-  (`MarketingFooter.astro`), and one card on the home page (`[lang]/index.astro`) that also links
-  the Developers page. These links carry no prefetch: the page is rendered per request.
+- **The marketing site** (#423): a "Hukamnama" item in the top bar and the menu sheet, which
+  also links the Developers page (`MarketingNav.astro`), the Hukamnama page and the Developers page in the footer's Product column
+  (`MarketingFooter.astro`), and on the home page (`[lang]/index.astro`) the hero's
+  card and a band about the free API, with its docs and embed links. Links to the Hukamnama page
+  carry no prefetch: the page is rendered per request.
 - **Every Hukamnama page** (today, a dated day, a month) ends with one line offering the free API,
   "A free Hukamnama API · No key · No account · Read the API docs", linking the Developers page
   (`hk-shell.astro`, outside the shabad). It reuses the home page API band's reviewed strings
