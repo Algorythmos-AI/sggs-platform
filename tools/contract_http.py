@@ -21,7 +21,8 @@ Scope and documented normalisations:
     against a server built from the same dataset (the normal CI/deploy case)
 
 Deployment protection: if VERCEL_AUTOMATION_BYPASS_SECRET is set it is sent as
-x-vercel-protection-bypass (preview/staging). Exit 0 only if every record matches.
+x-vercel-protection-bypass (preview/staging). Exit 0 only if every record matches;
+exit 3 when the host's bot protection answered instead of the API (nothing was compared to the end).
 Stdlib only.
 """
 import argparse
@@ -43,6 +44,9 @@ import gen_golden_vectors as g  # noqa: E402
 HTTP_SUITES = ("verify", "search", "reader", "timing", "banis", "analytics", "constellation")
 
 
+CHALLENGED = 3   # exit code: the host's bot protection answered, so the contract could not be replayed
+
+
 class Http:
     def __init__(self, base, timeout=60):
         self.base = base.rstrip("/")
@@ -62,6 +66,9 @@ class Http:
             with urllib.request.urlopen(req, timeout=self.timeout) as r:
                 return json.loads(r.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
+            if "challenge" in (e.headers.get("cf-mitigated"), e.headers.get("x-vercel-mitigated")):
+                print(f"contract over HTTP: NOT CHECKED — bot challenge (HTTP {e.code}) from {self.base} after {self.calls} requests")
+                raise SystemExit(CHALLENGED) from None
             try:
                 msg = json.loads(e.read().decode("utf-8")).get("error", "")
             except Exception:

@@ -14,3 +14,11 @@ df69071daee907fc8d35064669cab3b01984312b:webapp/tests/test_docs_deploy_scripts.p
 # Not a credential: a Swift type name (`NitnemProgressReading…`) in the pre-split iOS sources that the
 # generic-api-key rule's entropy check matches. Flagged by gitleaks 8.30 on 2026-12-04.
 cb50da0217ac7efdc1d99921691d33e7fdf1cb6c:ios/App/Shared/NitnemProgressReading.swift:generic-api-key:5
+
+# Not a credential: the owner-approved range key of 6 Dec 2026 (first line id, last line id, range_sha256,
+# a public checksum of the served scripture) as a test literal. Built at run time since 74195d79.
+aeb2190f488b5dc43ac0628bcecece7ab1153b2c:services/hukamnama/tests/test_engine.py:generic-api-key:254
+# Not ours and not secret: the public Cloudflare Web Analytics beacon token in SGPC's own page source, in two
+# archived test fixtures. Removed from the fixtures in 53460bd8.
+aeb2190f488b5dc43ac0628bcecece7ab1153b2c:services/hukamnama/tests/fixtures/hs-2026-11-29-archived.html:generic-api-key:204
+aeb2190f488b5dc43ac0628bcecece7ab1153b2c:services/hukamnama/tests/fixtures/hs-2026-12-06.html:generic-api-key:204
