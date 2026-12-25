@@ -33,5 +33,31 @@ class Normalisation(unittest.TestCase):
         self.assertTrue({"ang", "shabad", "neighbors"} <= kinds)
 
 
+class BotChallenge(unittest.TestCase):
+    """A challenge page is not a wrong answer: the replay stops with its own exit code (never 0 or 1)."""
+
+    def call(self, header):
+        import io
+        import urllib.error
+        from email.message import Message
+        from unittest import mock
+        h = Message()
+        if header:
+            h[header] = "challenge"
+        err = urllib.error.HTTPError("https://x.test/api/meta", 429, "no", h, io.BytesIO(b""))
+        with mock.patch.object(ch.urllib.request, "urlopen", side_effect=err):
+            ch.Http("https://x.test").get("/api/meta", {})
+
+    def test_a_named_challenge_exits_3(self):
+        for header in ("cf-mitigated", "x-vercel-mitigated"):
+            with self.subTest(header), self.assertRaises(SystemExit) as e:
+                self.call(header)
+            self.assertEqual(e.exception.code, 3)
+
+    def test_an_ordinary_429_is_still_an_api_error(self):
+        with self.assertRaises(ch.g.serve.ApiError):
+            self.call(None)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -6,6 +6,8 @@
 //                                      &include=lines adds every line of each day
 //   GET /v1/hukamnama/index            every published day, newest first (date, Ang, range hash,
 //                                      when; no text): what a sitemap or an archive lists
+//   GET /v1/hukamnama/audio/<file>     a day's recording (MP3, with Range), named by the day's
+//                                      `audio.url`; only while the service keeps recordings
 //   GET /v1/status                     today's status and the latest published date
 //
 // The Hukamnama service (services/hukamnama, `public.py`) writes one file per published day and
@@ -19,6 +21,9 @@
 //     different day's Hukamnama.
 //   * A day without a file is `pending`. Held days have no file, so they read as pending too.
 //     One exception, for the iOS app only: see appFallback (a dated earlier day, never relabelled).
+//   * A recording can never cost a reader the text: when the audio index is missing, switched off
+//     or not what it should be, the day is served without its `audio` block. The index is also
+//     the only list of files that may be served, so taking a day out of it withdraws the file.
 //   * Reads are open to any origin (CORS) and carry a strong ETag. Device registration and
 //     /health are passed to the service, with no CORS headers added here: to ORIGIN_URL when it
 //     is set (the service's own https origin; needed when this Worker owns its hostname as a
@@ -27,6 +32,9 @@
 
 export const PREFIX = "v1/hukamnama/";
 export const INDEX = PREFIX + "index.json";
+export const AUDIO_PREFIX = "v1/hukamnama-audio/";      // services/hukamnama/audio.py writes these
+export const AUDIO_INDEX = AUDIO_PREFIX + "index.json";
+export const AUDIO_ROUTE = "/v1/hukamnama/audio/";
 export const EARLIEST = "2026-11-01";      // the archive is permanent: any date from here to today
 export const DEFAULT_LIMIT = 7;
 export const MAX_LIMIT = 30;
@@ -43,6 +51,8 @@ const CACHE = {
   past: "public, max-age=3600, s-maxage=86400",
   pending: "public, max-age=30",
   list: "public, max-age=60",
+  // A day, not a year: a withdrawn recording stops here at once and in players within a day.
+  audio: "public, max-age=86400",
   none: "no-store",
 };
 
@@ -58,6 +68,13 @@ const CORS = {
   "Access-Control-Allow-Headers": "If-None-Match",
   "Access-Control-Expose-Headers": "ETag",
   "Access-Control-Max-Age": "86400",
+};
+
+// A player asks for ranges, and a page on another origin may read the answer's size.
+const AUDIO_CORS = {
+  ...CORS,
+  "Access-Control-Allow-Headers": "If-None-Match, If-Range, Range",
+  "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range, ETag",
 };
 
 /** The Amritsar calendar date ("YYYY-MM-DD") at an instant. */
@@ -97,6 +114,92 @@ async function readIndex(bucket) {
   if (idx === null) return { scripture_sha256: null, latest: null, days: [] };
   if (!Array.isArray(idx.days)) throw new Corrupt("index has no days");
   return idx;
+}
+
+// --- The day's recording (services/hukamnama/audio.py; ADR-0016) ---
+
+const AUDIO_FILE = /^(\d{4}-\d{2}-\d{2})-([0-9a-f]{16})\.mp3$/;
+
+function isRecording(e, day) {
+  const m = e && typeof e.file === "string" ? AUDIO_FILE.exec(e.file) : null;
+  return m !== null && m[1] === day && HEX64.test(e.sha256 || "") && e.sha256.startsWith(m[2])
+    && Number.isSafeInteger(e.bytes) && e.bytes > 0;
+}
+
+/** The recordings by day, or null. Never throws: no fault here may cost a reader the text. */
+async function readAudio(bucket) {
+  try {
+    const idx = await readJson(bucket, AUDIO_INDEX);
+    return idx && idx.enabled === true && idx.days && typeof idx.days === "object" ? idx.days : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The day's record with its `audio` block, when there is a recording for that very day. */
+function withAudio(rec, days, origin) {
+  const day = rec.amritsar_date;
+  const e = days && Object.hasOwn(days, day) ? days[day] : null;
+  if (!isRecording(e, day) || !Number.isSafeInteger(e.seconds) || e.seconds <= 0) return rec;
+  return {
+    ...rec,
+    audio: {
+      url: origin + AUDIO_ROUTE + e.file,
+      content_type: "audio/mpeg",
+      duration_seconds: e.seconds,
+      bytes: e.bytes,
+      sha256: e.sha256,
+      credit: "Recording: SGPC, Sri Amritsar",
+      source_url: e.source_url,
+    },
+  };
+}
+
+/** One byte range of a file of `size` bytes: {offset, length}, "unsatisfiable", or null to send it all. */
+export function parseRange(header, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec((header || "").trim());
+  if (!m || (m[1] === "" && m[2] === "")) return null;      // no range, another unit, or several ranges
+  if (m[1] === "") {
+    const last = Number(m[2]);
+    return last === 0 ? "unsatisfiable" : { offset: Math.max(0, size - last), length: Math.min(last, size) };
+  }
+  const first = Number(m[1]);
+  if (m[2] !== "" && Number(m[2]) < first) return null;
+  if (first >= size) return "unsatisfiable";
+  const end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1);
+  return { offset: first, length: end - first + 1 };
+}
+
+async function audioFile(request, env, today, name) {
+  const m = AUDIO_FILE.exec(name);
+  const days = m && m[1] <= today ? await readAudio(env.BUCKET) : null;
+  const entry = days && Object.hasOwn(days, m[1]) ? days[m[1]] : null;
+  const known = entry ? [entry, ...(Array.isArray(entry.previous) ? entry.previous : [])] : [];
+  const file = known.find((e) => isRecording(e, m[1]) && e.file === name);
+  if (!file) return fail(request, 404, "not_found", "no such recording");
+  const etag = `"${file.sha256}"`;
+  const headers = new Headers({
+    "Content-Type": "audio/mpeg", "Accept-Ranges": "bytes", ETag: etag, "Cache-Control": CACHE.audio,
+    ...SECURITY, ...AUDIO_CORS,
+  });
+  const seen = request.headers.get("If-None-Match");
+  if (seen && seen.split(",").map((s) => s.trim().replace(/^W\//, "")).includes(etag)) {
+    return new Response(null, { status: 304, headers });
+  }
+  if (request.method === "HEAD") {
+    headers.set("Content-Length", String(file.bytes));
+    return new Response(null, { status: 200, headers });
+  }
+  const ifRange = request.headers.get("If-Range");
+  const range = ifRange && ifRange !== etag ? null : parseRange(request.headers.get("Range"), file.bytes);
+  if (range === "unsatisfiable") {
+    return fail(request, 416, "range_not_satisfiable", "range not satisfiable", { "Content-Range": `bytes */${file.bytes}` });
+  }
+  const obj = await env.BUCKET.get(AUDIO_PREFIX + name, range ? { range } : undefined);
+  if (!obj || obj.size !== file.bytes) throw new Corrupt(`recording ${name} is not what the index says`);
+  headers.set("Content-Length", String(range ? range.length : file.bytes));
+  if (range) headers.set("Content-Range", `bytes ${range.offset}-${range.offset + range.length - 1}/${file.bytes}`);
+  return new Response(obj.body, { status: range ? 206 : 200, headers });
 }
 
 function pending(day, idx) {
@@ -152,10 +255,10 @@ function fail(request, status, code, message, extra = {}) {
   });
 }
 
-async function limited(request, env) {
-  if (!env.RATE_LIMITER) return false;
+async function limited(request, limiter) {
+  if (!limiter) return false;
   const key = request.headers.get("CF-Connecting-IP") || "unknown";
-  const { success } = await env.RATE_LIMITER.limit({ key });
+  const { success } = await limiter.limit({ key });
   return !success;
 }
 
@@ -167,13 +270,14 @@ async function day(request, env, today, arg) {
     if (arg < EARLIEST) return fail(request, 404, "not_found", "no Hukamnama is archived before " + EARLIEST);
     want = arg;
   }
-  const rec = await readDay(env.BUCKET, want);
+  const [rec, audio] = await Promise.all([readDay(env.BUCKET, want), readAudio(env.BUCKET)]);
+  const { origin } = new URL(request.url);
   let res;
   if (rec !== null) {
-    res = await json(request, 200, rec, want === today ? CACHE.today : CACHE.past);
+    res = await json(request, 200, withAudio(rec, audio, origin), want === today ? CACHE.today : CACHE.past);
   } else {
     const idx = await readIndex(env.BUCKET);
-    res = (arg === "today" && await appFallback(request, env, today, idx))
+    res = (arg === "today" && await appFallback(request, env, today, idx, audio, origin))
       || await json(request, 200, pending(want, idx), CACHE.pending);
   }
   if (arg === "today") {
@@ -203,7 +307,7 @@ export function isApp(request) {
   return APP_UA.test(request.headers.get("User-Agent") || "");
 }
 
-async function appFallback(request, env, today, idx) {
+async function appFallback(request, env, today, idx, audio, origin) {
   if (!isApp(request) || idx.paused === true) return null;
   const latest = idx.latest;
   if (typeof latest !== "string" || parseDay(latest) === null || latest >= today) return null;
@@ -214,7 +318,7 @@ async function appFallback(request, env, today, idx) {
     return null;      // a bad file is never shown; the client gets the ordinary pending answer
   }
   if (rec === null) return null;
-  const res = await json(request, 200, { ...rec, fallback_for: today }, "private, no-store");
+  const res = await json(request, 200, { ...withAudio(rec, audio, origin), fallback_for: today }, "private, no-store");
   res.headers.set("X-Hukamnama-Fallback", "latest");
   return res;
 }
@@ -240,8 +344,9 @@ async function list(request, env, today, query) {
   // Never list a day ahead of the Amritsar date, whatever the files say.
   const days = idx.days.map((d) => d.amritsar_date).filter((d) => parseDay(d) !== null && d <= today)
     .slice(0, Number(raw));
-  const records = await Promise.all(days.map((d) => readDay(env.BUCKET, d)));
-  const items = records.filter((r) => r !== null).map((r) => (withLines ? r : summary(r)));
+  const [audio, ...records] = await Promise.all([readAudio(env.BUCKET), ...days.map((d) => readDay(env.BUCKET, d))]);
+  const { origin } = new URL(request.url);
+  const items = records.filter((r) => r !== null).map((r) => withAudio(withLines ? r : summary(r), audio, origin));
   return json(request, 200, { items }, CACHE.list);
 }
 
@@ -334,17 +439,20 @@ export async function handle(request, env, now = new Date()) {
 
   const isRead = path === "/v1/hukamnama" || path.startsWith("/v1/hukamnama/") || path === "/v1/status";
   if (!isRead) return fail(request, 404, "not_found", "not found");
+  const isAudio = path.startsWith(AUDIO_ROUTE);
   if (request.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: { ...CORS, ...SECURITY, "Cache-Control": "public, max-age=86400" } });
+    return new Response(null, { status: 204, headers: { ...(isAudio ? AUDIO_CORS : CORS), ...SECURITY, "Cache-Control": "public, max-age=86400" } });
   }
   if (request.method !== "GET" && request.method !== "HEAD") {
     return fail(request, 405, "method_not_allowed", "method not allowed", { Allow: "GET, HEAD, OPTIONS" });
   }
   try {
-    if (await limited(request, env)) {
+    // Its own budget: a player's many small ranges must not use up a reader's, nor the reverse.
+    if (await limited(request, isAudio ? env.AUDIO_RATE_LIMITER : env.RATE_LIMITER)) {
       return fail(request, 429, "rate_limited", "slow down", { "Retry-After": "60" });
     }
     const today = amritsarDate(now);
+    if (isAudio) return await audioFile(request, env, today, path.slice(AUDIO_ROUTE.length));
     if (path === "/v1/status") return await status(request, env, today);
     if (path === "/v1/hukamnama") return await list(request, env, today, url.searchParams);
     if (path === "/v1/hukamnama/index") return await index(request, env, today);

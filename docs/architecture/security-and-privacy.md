@@ -54,8 +54,8 @@ state, and its HTTP surface is different from the scripture API's:
 | Defence | How | Where |
 |---|---|---|
 | A small write surface | the reader-facing writes are `PUT` and `DELETE /v1/devices/<token>`; any other `POST` is a 405. The one other write is the owner's one-tap approve (`POST /owner/approve`, `approve.py`): it exists only when `HUKAMNAMA_APPROVE_SECRET` is set (otherwise 404), is rate-limited, accepts only an HMAC-signed request for the exact range the `held_veto` alert carried, re-proves it against the corpus, and only for a day still held automatically within 2 days; its `GET` changes nothing. A registration body is at most 1,024 bytes and is parsed into a fixed shape (APNs environment, mode, schedule, corpus fingerprint, the token it replaces); nothing else is accepted | `api.py`, `devices.py` |
-| Nothing about a reader beyond the token | no account, name, time zone, locale or IP address is stored; there is no access log; a token unused for 180 days is pruned | `devices.py`, `api.py`, `push.py` |
-| Rate limits | reads 120 a minute per client address (a backstop behind the edge), device writes 20 a minute per address; the counters are in memory for one minute. The edge Worker limits public reads to 120 a minute per address too | `api.py`, `devices.py`, `services/hukamnama-edge/wrangler.toml` |
+| Nothing about a reader beyond the token | no account, name, time zone, locale or IP address is stored; there is no access log; a token unused for 180 days is pruned; when a device goes, its token leaves the send records too ([how](hukamnama.md#push)), and the APNs client never logs the URL that carries it | `devices.py`, `api.py`, `push.py`, `store.py` |
+| Rate limits | reads 120 a minute per client address (a backstop behind the edge), device writes 20 a minute per address; the counters are in memory for one minute. The edge Worker limits public reads to 120 a minute per address too, and requests for the day's recording to 240, counted apart | `api.py`, `devices.py`, `services/hukamnama-edge/wrangler.toml` |
 | Reached only through the edge | with `HUKAMNAMA_ORIGIN_REQUIRED=on`, `/v1` answers only requests that carry the edge's `X-Origin-Auth` secret (compared in constant time) and refuses others with 403; `/health` stays open. With a secret set, the client address is taken from the edge's `X-Client-IP` only, so a caller cannot choose its own rate-limit bucket | `api.py` |
 | No leaks on error | an unexpected error is a 500 with a fixed body | `api.py` |
 
@@ -154,9 +154,9 @@ Store Connect, redirects permanently to `/en/privacy`:
 
 These are open and tracked here so nobody mistakes them for guarantees:
 
-- **Static analysis does not block.** bandit runs with `|| true` and semgrep with
-  `continue-on-error`, so their findings never fail a check (the `static-analysis` check,
-  required on `main`, fails only on actionlint). The secret scan (`secrets`) and `npm audit`
+- **Static analysis blocks only in part.** The `static-analysis` check, required on `main`, fails
+  on actionlint and on a high-severity bandit finding. Lower bandit findings are only reported, and
+  semgrep runs with `continue-on-error`. The secret scan (`secrets`) and `npm audit`
   (`deps`) are required checks.
 - **Not every Action is pinned to a SHA.** The deploy and docs workflows are; `web-ci`,
   `security`, `e2e` and several others use version tags. (gitleaks itself is a pinned release

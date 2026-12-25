@@ -41,7 +41,9 @@ differ (1 when the page has fewer than 40 words; a page under 20 words never qua
 differing word is identical once the nine vowel signs (`ਾ ਿ ੀ ੁ ੂ ੇ ੈ ੋ ੌ`) are removed (consonants,
 independent vowels, virama, nukta, tippi, bindi and addak must match); exactly one run of that word
 count in the Ang window comes within 3 differing words of the page; and the run passes the same
-composition-end and heading rules as an exact match. The marquee veto then runs as usual. The day
+composition-end and heading rules as an exact match. The marquee veto then runs, word
+for word: the opening must equal the corpus, or equal hs.sgpc.net's own spelling of that run, so that
+SGPC's two pages agree (16 Dec 2026, Ang 608). The day
 is `decided_by = auto-variant`, its `reason` lists each word (source vs corpus, with the line id),
 and a `published_variant` alert tells the owner, who can `correct` it. Push treats it like any
 published day; `decided_by` and `reason` never reach a public surface. Examples: 6 Dec 2026 (Ang
@@ -81,6 +83,7 @@ python3 -m unittest discover -s tests -t .     # or: make test-hukamnama (repo r
 Runtime is Python-stdlib only. Environment: `HUKAMNAMA_DB`, `HUKAMNAMA_STATE`, `HUKAMNAMA_ARCHIVE`
 (keep every distinct page fetched, for replay; `hukamnama/archive.py`), `HUKAMNAMA_PUBLIC_DIR` and
 `HUKAMNAMA_MEANING` and the `HUKAMNAMA_PUBLIC_…` bucket settings (the public snapshot, below),
+`HUKAMNAMA_AUDIO` (`on` keeps SGPC's recording of each published day; off unless set),
 `HUKAMNAMA_ORIGIN_SECRET` and `HUKAMNAMA_ORIGIN_REQUIRED` (whose address a request is limited by, and
 whether direct calls are refused; the runbook explains both), `HUKAMNAMA_COMMIT`, `PORT`.
 
@@ -105,7 +108,7 @@ file. Published ranges are pinned to the corpus they were resolved in.
 | `GET /v1/hukamnama/index` | every published day, newest first: date, Ang, `range_sha256`, `published_at` (no text) |
 | `GET /health` | today's status, the last poll, today's alerts, `scripture_sha256`, and `push` (sending on/off, device counts by mode, today's send states) (`no-store`) |
 | `PUT /v1/devices/<token>` | opt a device in: `{env, mode: asap\|scheduled, schedule?, scripture_sha256?, replaces?}`, at most 1 KB; `replaces` deletes the rotated-away token in the same transaction (the new token keeps its first-registration time and the days it already had). Answers `{"ok": true, "today": {amritsar_date, status: published\|pending\|held, delivery: sent\|due\|not_today, sent_at, reason: null\|registered_after_publish\|slot_passed}, "next_slot_at"}`, computed by the sender's own rules (`push.plan_for_device`); times are UTC `…Z` |
-| `DELETE /v1/devices/<token>` | opt out: the row is deleted (404 when it was already gone; the app treats that as done) |
+| `DELETE /v1/devices/<token>` | opt out: the row and every copy of the token are deleted (404 when it was already gone; the app treats that as done) |
 
 A day held by the gate is served as `pending`. There is no access log. Device writes are rate
 limited per client address (in memory only, one minute) and new devices are capped per hour
@@ -149,6 +152,13 @@ first sync after a start writes every file, so a new or emptied bucket fills its
 - **Frozen for the app.** `tests/fixtures/ios-read-keys.json` lists the keys the shipped iOS app
   decodes; a test fails if a public record drops one or changes its type or timestamp shape.
 
+## Recordings
+
+`hukamnama/audio.py`, off unless `HUKAMNAMA_AUDIO=on` (ADR-0016): SGPC's MP3 of each published day,
+byte for byte, in the public bucket beside the day files, which it never touches. The module's header
+states what is fetched, when, what is refused and how a recording is withdrawn. Tests synthesise their
+own MP3 frames; no SGPC audio is in the repository and no test contacts SGPC.
+
 ## Push
 
 Off unless `HUKAMNAMA_SEND=on`, which needs the APNs Auth Key (`HUKAMNAMA_APNS_KEY_FILE`,
@@ -183,6 +193,10 @@ start. `push.py`:
   Deletions happen only after a day's run finishes untripped.
 - Devices neither re-registered nor delivered to for 180 days are pruned (the app re-registers
   when opened; a delivered push counts as alive).
+- **Forgetting a device** (`Store._forget`): however a device goes, its token leaves `sends` with it.
+  Finished rows keep the day's counts under `off:<sha256 of date and token>` for a few days (`MARK_DAYS`;
+  longer while sending is off), so off and on again cannot send a day twice, then `anon:<random>`. `forget_removed_devices` clears tokens left
+  by older versions at every start; it logs only how many.
 
 ## Owner tools
 
@@ -216,6 +230,8 @@ first notification on the phone). An automatic publish never replaces an owner d
   - `hs_parse_failing`: 5 unparseable polls in a row
   - `changed_after_publish`
   - `veto_after_publish`
+  - `audio_refused`, `audio_missing`: today's recording did not pass, or there is none by 14:00 IST.
+    The day itself is published. Info for the dead-man check (no GitHub issue).
 
 ## Not yet
 

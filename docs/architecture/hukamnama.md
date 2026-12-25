@@ -5,8 +5,8 @@ covers: "services/hukamnama/**, services/hukamnama-edge/**, scripts/ci/hukamnama
 sidebar:
   order: 10
 verified:
-  commit: a16ec9ad
-  date: "2026-11-22"
+  commit: 7844d4f2
+  date: "2026-12-25"
 ---
 # The Hukamnama service
 
@@ -29,23 +29,24 @@ the public API is [the Hukamnama API](../api/hukamnama.md).
 ## What runs today, and what is planned
 
 The Hukamnama went public in **v1.7.0** (#418). The table says what the code does and, where it
-depends on the deployment, what answered when it was checked on **2026-11-22**. The code on
-`integration` is v1.7.4, and the website and scripture API were released as v1.7.4 that day; both
-Hukamnama services still ran v1.7.3 code, so the v1.7.4 fix (the marquee's weekday cut by
-position, #446) was released but not yet running in either service.
+depends on the deployment, what answered when it was checked on **2026-12-25**. This page describes
+the code on `integration`, which staging runs. Production ran the v1.7.10 code that day (deployed
+2026-12-07; the website was on v1.7.13), so three things below were merged but not yet running there:
+the marquee fixes for 13 and 16 December, the removal of a departed device's token from the send
+rows, and the recording's code.
 
-| Part | State (checked 2026-11-22) |
+| Part | State (checked 2026-12-25) |
 |---|---|
-| The service: poller, resolver, decision store, read API, owner tools | **Running in production and on staging.** Production is the Render service `sggs-hukamnama-prod`, deployed from a release tag on `main` by `hukamnama-deploy-production.yml` (dispatch only); its `/health`, read through `api.gurbanisoul.com`, reported commit `be458bcd` (the v1.7.3 tag) and today published. Staging is `sggs-hukamnama-staging` at `api-staging.gurbanisoul.com`, deployed from `integration` by `hukamnama-deploy.yml`; its `/health` reported commit `bcf8f35e` (the v1.7.3 bump on `integration`). |
+| The service: poller, resolver, decision store, read API, owner tools | **Running in production and on staging.** Production is the Render service `sggs-hukamnama-prod`, deployed from a release tag on `main` by `hukamnama-deploy-production.yml` (dispatch only); its `/health`, read through `api.gurbanisoul.com`, reported commit `12048d32` (the v1.7.10 tag) and today published. Staging is `sggs-hukamnama-staging` at `api-staging.gurbanisoul.com`, deployed from `integration` by `hukamnama-deploy.yml`; its `/health` reported commit `d53610d5` and today published. |
 | State backup (Litestream to R2) | In the code and the image (#378); on when the four R2 values are set on the service. Whether each service has them is not visible from here. |
-| Push to iPhones (APNs) | In the code (#381, #382). Staging: `push.sending: true` with two `asap` devices, and staging only ever reaches TestFlight builds; a push reached a TestFlight device end to end on 2026-11-11 (gurbani-soul-ios #130). Production: `push.sending: false` and no registered devices, so no phone is pushed from production. |
-| The app's side: registration, sheet, card, widget, notification service extension | Shipped in TestFlight builds (gurbani-soul-ios #127, #128, #130). [What the app does](../ios/what-the-app-does.md#hukamnama--sri-harmandir-sahib-testflight-only) says App Store builds compile it out until its G3 copy review and G4 privacy changes are signed; whether a later App Store build includes it is **unconfirmed** here. |
-| Public snapshot files | In the code (#383, #385). Production writes them to the R2 bucket `hukamnama-public` (created 2026-11-16). `wrangler.toml` names a staging bucket, `hukamnama-public-staging`; whether it exists and is written is unconfirmed. |
-| Edge Worker (`services/hukamnama-edge`) for `api.gurbanisoul.com` | Deployed 2026-11-16 as `hukamnama-edge`, with `api.gurbanisoul.com` as its Custom Domain, reading `hukamnama-public`; the owner deploys it with `wrangler`, no workflow does. `/v1/hukamnama/today` and `/v1/status` answered 200 with today's day. `/health` and device registration reach the service through `ORIGIN_URL` with the shared `ORIGIN_SECRET`; reads are limited to 120 a minute per address. The production service refuses direct `/v1` calls (`HUKAMNAMA_ORIGIN_REQUIRED=on`: a direct read answered 403). |
-| Website pages, feeds, sitemap and embed | In the code (#386–#391); **routed in production since v1.7.0** by `production.hukamnama_api` in `gateway/routes.json`. On gurbanisoul.com `/en/hukamnama`, the JSON feed, `/sitemap-hukamnama.xml` and `/embed/hukamnama` answered 200. Production pages read the public API (the Worker); staging pages read `api-staging.gurbanisoul.com`, the service itself ([the website](website.md)). |
+| Push to iPhones (APNs) | In the code (#381, #382). Sending is on in both services: that day `/health` reported 3 devices and 3 sent in production, which App Store builds register with, and 2 devices and 2 sent on staging, which only TestFlight builds reach. |
+| The app's side: registration, sheet, card, widget, notification service extension | In TestFlight builds from 1.6.4, and in App Store builds since 1.7.7, after its G3 copy and G4 privacy reviews were signed (gurbani-soul-ios #127, #128, #130, #155). [What the app does](../ios/what-the-app-does.md#hukamnama--sri-harmandir-sahib). |
+| Public snapshot files | In the code (#383, #385). Production writes them to the R2 bucket `hukamnama-public` (created 2026-11-16). Staging writes them to `hukamnama-public-staging` since 2026-12-24, read by the Worker `hukamnama-edge-staging` ([runbook](../process/runbooks/hukamnama-service.md#staging-behind-the-edge)). |
+| Edge Worker (`services/hukamnama-edge`) for `api.gurbanisoul.com` | Deployed 2026-11-16 as `hukamnama-edge`, with `api.gurbanisoul.com` as its Custom Domain, reading `hukamnama-public`; the owner deploys it with `wrangler`, no workflow does. `/v1/hukamnama/today` and `/v1/status` answered 200 with today's day. `/health` and device registration reach the service through `ORIGIN_URL` with the shared `ORIGIN_SECRET`; reads are limited to 120 a minute per address, recordings to 240 of their own. The production service refuses direct `/v1` calls (`HUKAMNAMA_ORIGIN_REQUIRED=on`: a direct read answered 403). |
+| Website pages, feeds, sitemap and embed | In the code (#386–#391); **routed in production since v1.7.0** by `production.hukamnama_api` in `gateway/routes.json`. On gurbanisoul.com `/en/hukamnama`, the JSON feed, `/sitemap-hukamnama.xml` and `/embed/hukamnama` answered 200. Production pages read the public API (the Worker); staging pages read `api-staging.gurbanisoul.com`, the staging Worker since 2026-12-24 ([the website](website.md)). |
 | Developers page and the OpenAPI spec | Public since v1.7.0 (#393, #394, #418): listed, indexed and linked from the footer; the spec is `contract/hukamnama.openapi.json`, generated. |
-| Website CDN purge | In the code (#432): after a published day is corrected, withdrawn or paused, the publisher deletes the `hukamnama` cache tag from Vercel's CDN, then once more 6 minutes later. On when `HUKAMNAMA_VERCEL_PURGE_TOKEN`, `HUKAMNAMA_VERCEL_PROJECT` and `HUKAMNAMA_VERCEL_TEAM` are set on the service; whether production has them is unconfirmed. |
-| Watching from outside | Each service reads the other's `/health` every 5 minutes, 05:15–14:15 IST (`peer.py`, `HUKAMNAMA_PEER_URL`). `hukamnama-deadman.yml` is the backstop for both: staging through `HUKAMNAMA_STAGING_URL`, production through `HUKAMNAMA_PROD_URL` (each job is skipped while its variable is unset; whether `HUKAMNAMA_PROD_URL` is set is unconfirmed). `hukamnama-morning.yml` compares every website surface with the API (below); its production job runs only when `HUKAMNAMA_PROD_SITE_URL` and `HUKAMNAMA_PROD_API_URL` are set, which is unconfirmed. |
+| Website CDN purge | In the code (#432): after a published day is corrected, withdrawn or paused, the publisher deletes the `hukamnama` cache tag from Vercel's CDN, then once more 6 minutes later. On when `HUKAMNAMA_VERCEL_PURGE_TOKEN`, `HUKAMNAMA_VERCEL_PROJECT` and `HUKAMNAMA_VERCEL_TEAM` are set on the service; whether production has them is not visible from outside. |
+| Watching from outside | Each service reads the other's `/health` every 5 minutes, 05:15–14:15 IST (`peer.py`, `HUKAMNAMA_PEER_URL`). `hukamnama-deadman.yml` is the backstop for both: staging through `HUKAMNAMA_STAGING_URL`, production through `HUKAMNAMA_PROD_URL` (each job is skipped while its variable is unset). `hukamnama-morning.yml` compares every website surface with the API (below); its production job runs when `HUKAMNAMA_PROD_SITE_URL` and `HUKAMNAMA_PROD_API_URL` are set. All of these are set, and both environments' jobs ran green that day. |
 | Planned, not built | The R2 copy of the fetch archive. |
 
 ## The flow
@@ -53,7 +54,7 @@ position, #446) was released but not yet running in either service.
 ```mermaid
 flowchart LR
     accTitle: The Hukamnama service and its readers
-    accDescr: The poller reads hs.sgpc.net and the sgpc.net Mukhwak marquee only to locate the day's shabad. The resolver matches it against the pinned corpus and either publishes a line range or holds the day for the owner. Published days are served by the service's read API and the push sender, and written as snapshot files to an R2 bucket that the edge Worker serves as the public API at api.gurbanisoul.com. Production website pages read the Worker; staging pages and TestFlight builds read the staging service.
+    accDescr: The poller reads hs.sgpc.net and the sgpc.net Mukhwak marquee only to locate the day's shabad. The resolver matches it against the pinned corpus and either publishes a line range or holds the day for the owner. Published days are served by the service's read API and the push sender, and written as snapshot files to an R2 bucket that the edge Worker serves as the public API at api.gurbanisoul.com. Website pages, TestFlight builds and App Store builds read the Worker of their own environment.
     hs[hs.sgpc.net<br/>the day's page] -->|locate only| poll[Poller and resolver]
     mk[sgpc.net marquee<br/>a veto] -->|locate only| poll
     db[(Pinned corpus<br/>read-only)] --> poll
@@ -64,10 +65,10 @@ flowchart LR
     pub --> api[Read API<br/>/v1/hukamnama/…]
     pub --> push[Push sender<br/>APNs]
     pub --> snap[Snapshot files<br/>one per day, R2]
-    snap --> edge[Edge Worker<br/>api.gurbanisoul.com]
-    edge --> web[Website pages<br/>production]
-    api --> stweb[Website pages<br/>staging]
-    api --> app[App TestFlight builds<br/>staging service]
+    snap --> edge[Edge Worker<br/>one per environment]
+    edge --> web[Website pages]
+    edge --> app[iOS app]
+    edge -->|health, device tokens| api
     push --> app
 ```
 
@@ -84,7 +85,8 @@ sources are read, with an honest User-Agent, `Cache-Control: no-cache` and ETags
   is not waited for. The marquee ends with a date line; its weekday is cut before the comparison
   by position (one word ending the text after the last verse-ending danda and before the first
   comma), not from a list of spellings, so no verse word can be cut (`sources.py`, #446, after
-  three weekday spellings held days in November). Its opening may start on the range's first
+  three weekday spellings held days in November). The one other tail it accepts is `ਰਹਾਉ` plus the
+  weekday, printed without a danda (13 Dec 2026): the weekday goes and `ਰਹਾਉ` is still compared. Its opening may start on the range's first
   verse or on any printed heading line before it, such as a Vaar's salok label (#430).
 
 BaniDB is not used: its terms allow personal, non-commercial use only.
@@ -129,7 +131,9 @@ differ (1 when the page has fewer than 40 words; a page under 20 words never qua
 differing word is identical once the nine vowel signs (`ਾ ਿ ੀ ੁ ੂ ੇ ੈ ੋ ੌ`) are removed (consonants,
 independent vowels, virama, nukta, tippi, bindi and addak must match); exactly one run of that word
 count in the Ang window comes within 3 differing words of the page; and the run passes the same
-composition-end and heading rules as an exact match. The marquee veto then runs as usual. The day
+composition-end and heading rules as an exact match. The marquee veto then runs, word
+for word: the opening must equal the corpus, or equal hs.sgpc.net's own spelling of that run, so that
+SGPC's two pages agree (16 Dec 2026, Ang 608). The day
 is `decided_by = auto-variant`, its `reason` lists each word (source vs corpus, with the line id),
 and a `published_variant` alert tells the owner, who can `correct` it. Push treats it like any
 published day; `decided_by` and `reason` never reach a public surface. Examples: 6 Dec 2026 (Ang
@@ -227,7 +231,21 @@ publishes, `scheduled` devices at their own UTC slot. Sends are durable rows tha
 a circuit breaker stops a day's run when more than 5% of its first results are 4xx, and deletes
 nothing until a run finishes untripped. The device routes are `PUT` and `DELETE /v1/devices/<token>`;
 nothing about a reader is stored beyond the token, its APNs environment, the mode, the UTC slot
-schedule and the corpus fingerprint, and there is no access log. Which server a phone talks to is decided by the build: TestFlight
+schedule and the corpus fingerprint, and there is no access log.
+
+When a device goes (turned off, token rotated, reported gone by Apple, or unused for 180 days), its
+token goes from the send rows too, in the same transaction. The finished rows stay, so the day's
+counts and the circuit breaker still add up, but under a stand-in: for a few days a one-way hash of
+the token and the date, which only that same token can match, so turning the notification off and on
+again never sends a day twice; after that, a random value (changed at a start or
+by the daily clean-up, so later while sending is off). A phone whose token Apple rotates while a push
+to the old one is in flight may receive that day twice. A push already on its way when the reader
+turns it off may still arrive; its result is counted the same way. Every start, and once a day while
+sending is on, the service also clears any token left by an older version. The
+[state backup](../process/runbooks/hukamnama-service.md#state-backup-litestream-to-r2), where it is
+on, keeps earlier copies of the state until its own retention removes them.
+
+Which server a phone talks to is decided by the build: TestFlight
 builds use staging, App Store builds production.
 
 ## The public snapshot and the edge Worker
@@ -238,7 +256,7 @@ to an R2 bucket. A day's file is written only when its lines, read again from th
 the `range_sha256` it was published with; an `approve` or a `correct` rewrites it, a `hold`
 deletes it, and a `pause` removes every day file (the index then says `paused`) until `resume`.
 After any of these the publisher clears the website's CDN copy (`purge.py`), when configured.
-Production runs with the meaning layer off: its records carried no `translation` on 2026-11-22.
+Production runs with the meaning layer off: its records carried no `translation` on 2026-12-25.
 `HUKAMNAMA_MEANING=on` adds the English translation as a separate, labelled layer; the Gurmukhi is
 identical either way.
 
@@ -249,6 +267,23 @@ serves a future date, and answers 503 rather than another day's text. Device reg
 (required for a Custom Domain, which has nothing behind its hostname), otherwise to the same URL. The bare host (`GET /`) answers a permanent redirect to the Developers page;
 every other unknown path is 404. The routes, caching and errors are on
 [the Hukamnama API](../api/hukamnama.md) page.
+
+## The day's recording
+
+On in staging since 24 December 2026, off in production ([ADR-0016](../adr/0016-hukamnama-audio.md)). With
+`HUKAMNAMA_AUDIO=on`, `audio.py` runs in its own thread beside the poller and keeps SGPC's MP3 of each
+published day in the same public bucket, under `v1/hukamnama-audio/`, with an index of which file
+belongs to which day. It never touches the day files: a changed day file means a correction and clears
+the website's cache. The Worker joins the index to a day as its `audio` block and serves the file.
+
+The address is built from the date, and a file is refused when it is still uploading, is not MPEG audio
+from end to end, has an implausible size or length, or equals another day's. It is asked for every 3
+minutes until 09:00 IST, hourly for the rest of the day and once a day for two more days; a kept
+recording is only looked at (`HEAD`) unless it changed. Older published days are filled in one a minute.
+The index is the only list of files the Worker serves, so switching off, a `pause` or `audio hide`
+withdraws a recording at once, whatever is still in the bucket. No fault in it costs a reader the text.
+
+## The iOS stopgap
 
 One temporary exception, for the iOS app only (2026-12-03): iOS 1.7.7 ignores `pending.latest`, so
 before today's day was published a fresh install had nothing to read. For the app's own
@@ -262,10 +297,10 @@ is gone ([the edge Worker README](../../services/hukamnama-edge/README.md)).
 
 | | Staging | Production |
 |---|---|---|
-| Service | Render `sggs-hukamnama-staging` (Singapore, Starter, 1 GB disk at `/var/data`), `api-staging.gurbanisoul.com` | Render `sggs-hukamnama-prod` (Singapore, Starter, 1 GB disk), created 2026-11-16; its own origin answers `/health` only, every `/v1` read goes through the Worker at `api.gurbanisoul.com` |
+| Service | Render `sggs-hukamnama-staging` (Singapore, Starter, 1 GB disk at `/var/data`), read through the Worker `hukamnama-edge-staging` at `api-staging.gurbanisoul.com` | Render `sggs-hukamnama-prod` (Singapore, Starter, 1 GB disk), created 2026-11-16; its own origin answers `/health` only, every `/v1` read goes through the Worker at `api.gurbanisoul.com` |
 | Deploys | `hukamnama-deploy.yml` on a push to `integration` touching the service, the dataset pin or the workflow, or by dispatch: tests on the exact commit, proves every published day in that commit's database (`hukamnama_preflight.py`), Render deploy hook with `ref=SHA`, then waits until `/health.commit` equals it | `hukamnama-deploy-production.yml`, **by dispatch only**, with a release tag that must be on `main`: tests on the tag, the same proof before the deploy (skipped only with `first_deploy`), Render deploy hook with `ref=SHA`, waits for `/health.commit`, and proves the published days again as served |
 | Watched by | the production service (`peer.py`, every 5 min); `hukamnama-deadman.yml` as a backstop (05:37, 07:17, 14:23 IST as scheduled): one issue per Amritsar date; `hukamnama-morning.yml` when its staging variables are set | the staging service (`peer.py`); `hukamnama-deadman.yml`, issues titled `[production]`; `hukamnama-morning.yml` when `HUKAMNAMA_PROD_SITE_URL` and `HUKAMNAMA_PROD_API_URL` are set |
-| Reached by | TestFlight builds; the staging website's Hukamnama pages | the production website's Hukamnama pages and the public API, both through the edge Worker; App Store builds once the feature is on in them |
+| Reached by | TestFlight builds; the staging website's Hukamnama pages | the production website's Hukamnama pages and the public API and App Store builds, all through the edge Worker |
 
 The service is not part of the website and API deployment of a release: `deploy-production.yml`
 does not deploy it. After a release the owner dispatches `hukamnama-deploy-production` with the

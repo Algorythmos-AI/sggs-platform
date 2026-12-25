@@ -26,7 +26,8 @@ LATE = dtime(7, 0)                            # matches the service's own `late`
 STALE = timedelta(minutes=15)                 # polls are 1–10 min apart inside the window
 # kinds the service raises (services/hukamnama/README.md "Polling and alerts")
 ALERT_KINDS_INFO = {"late", "not_published",  # reported by the time checks below already
-                    "published_variant"}       # the day IS published; the owner's phone alert suffices
+                    # the day IS published; the owner's phone alert suffices
+                    "published_variant", "audio_missing", "audio_refused"}
 
 
 def get_health(base: str, timeout: float = 20) -> dict:

@@ -58,6 +58,11 @@ class DeadmanTests(unittest.TestCase):
         h = health(alerts_today=[{"kind": "published_variant", "detail": "Ang 722, lines 31072-31092: …"}])
         self.assertEqual(w.problems(h, utc(1, 0)), [])
 
+    def test_a_missing_recording_opens_no_issue(self):
+        """The Hukamnama is published; only SGPC's audio is absent (audio.py)."""
+        h = health(alerts_today=[{"kind": k, "detail": "x"} for k in ("audio_missing", "audio_refused")])
+        self.assertEqual(w.problems(h, utc(1, 0)), [])
+
     def test_not_ok(self):
         self.assertIn("/health reports ok=false", w.problems(health(ok=False), utc(1, 0)))
 

@@ -23,6 +23,12 @@ name = "RATE_LIMITER"
 namespace_id = "1001"
 simple = { limit = 120, period = 60 }
 
+# The recordings (/v1/hukamnama/audio/…) have their own budget: a player asks for many small ranges.
+[[ratelimits]]
+name = "AUDIO_RATE_LIMITER"
+namespace_id = "1002"
+simple = { limit = 240, period = 60 }
+
 # The bucket the Hukamnama service writes its public snapshot to (services/hukamnama, public.py).
 [[r2_buckets]]
 binding = "BUCKET"
@@ -34,3 +40,21 @@ name = "hukamnama-edge-staging"
 [[env.staging.r2_buckets]]
 binding = "BUCKET"
 bucket_name = "hukamnama-public-staging"
+
+# Wrangler does not hand [vars], rate limits or buckets down to an environment: each one is repeated
+# here, or the staging Worker runs without it (test/wrangler.test.mjs compares the two lists). Without
+# ORIGIN_URL, turning the notification on or off would fail once api-staging.gurbanisoul.com is this
+# Worker's Custom Domain. That domain is attached in the dashboard, last, never from this file: see
+# docs/process/runbooks/hukamnama-service.md, "Staging behind the edge".
+[env.staging.vars]
+ORIGIN_URL = "https://sggs-hukamnama-staging.onrender.com"
+
+[[env.staging.ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1003"
+simple = { limit = 120, period = 60 }
+
+[[env.staging.ratelimits]]
+name = "AUDIO_RATE_LIMITER"
+namespace_id = "1004"
+simple = { limit = 240, period = 60 }

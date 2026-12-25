@@ -3,6 +3,26 @@
 The format below (newest first) follows [Keep a Changelog](https://keepachangelog.com);
 entries prior to v1.1.0 are the project's original prose style and are preserved verbatim.
 
+## [1.7.14] — 2026-12-25
+
+The release that stops the Hukamnama service holding a correct day, and removes a phone's token everywhere when its reader turns the notification off. No scripture, corpus or dataset change. The website release does not deploy the Hukamnama service: its fixes go live when `hukamnama-deploy-production` is dispatched with this tag.
+
+### Fixed
+- **Two false holds** (#531): 13 December (Ang 634) and 16 December (Ang 608) were held although the shabad was right, because of how sgpc.net's marquee printed its last words and two vowel signs. Both mornings are now replayed as tests. What is published is still only the corpus text, and no other difference is tolerated. A hold now names the word that really differs, and nothing is raised falsely while hs.sgpc.net is down.
+- **A device's token is removed everywhere when it goes** (#528): turning the notification off, a rotated token, Apple's "gone" answer and the 180-day clean-up used to leave it on finished send records and in one library's log line. Tokens left by older versions are cleared at the next start. A phone that registers again after Apple's answer is kept.
+- **Quote checking** (#536): a line printed on more than one Ang now matches on any of them; a correct Ang could be reported as a mismatch.
+- **Checks that could not fail** (#536): the pull-request watcher passed when it could not read the checks, and the Python security scan looked in a folder that does not exist.
+- **Two false alarms** (#537): the scripture check no longer reports a difference when Render's bot protection answers instead of the standby (the public site must still be proven on every run), and three proven non-secrets are listed for the weekly secret scan.
+
+### Security
+- **Six advisories** (#530): `domutils`, `es-toolkit` and `parse5` updated in the website and docs builds.
+
+### Added
+- **The day's recording, switched off in production** (#532, #533): the Hukamnama service can keep SGPC's recording of each published day and the edge Worker can serve it as an optional `audio` block. It is on in staging only; production answers are unchanged until the owner turns it on (ADR-0016).
+
+### Docs
+- **Wiki** (#534, #538): staging behind its Worker; six pages re-read against the code, including production sending pushes and the Hukamnama being in the App Store app since 1.7.7.
+
 ## [1.7.13] — 2026-12-09
 
 The release that ships two crawler fixes and a docs fix to production. No scripture, corpus or dataset change, and no change to any endpoint or the API contract.

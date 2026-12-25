@@ -22,13 +22,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "services" / "hukamnama"))
 sys.path.insert(0, str(ROOT / "tools"))
 
+from hukamnama.audio import Audio, Head, Limits                                  # noqa: E402
 from hukamnama.corpus import open_ro, resolution_for_range, scripture_sha256   # noqa: E402
 from hukamnama.public import DirSink, Publisher                                 # noqa: E402
 from hukamnama.store import Store                                               # noqa: E402
@@ -37,7 +38,7 @@ OUT = ROOT / "contract" / "hukamnama.openapi.json"
 DB = ROOT / "db" / "sggs.sqlite"
 EDGE = ROOT / "services" / "hukamnama-edge"
 SERVER = "https://api.gurbanisoul.com"
-API_CONTRACT_VERSION = "1.0.0"     # bump only for an API change; version 1 only grows
+API_CONTRACT_VERSION = "1.1.0"     # bump only for an API change; version 1 only grows
 DEVELOPERS = "https://gurbanisoul.com/en/developers"
 TERMS = DEVELOPERS + "#terms"
 # The address the Developers page gives for questions (frontend/src/site.ts SUPPORT_EMAIL; a test pins them together).
@@ -51,6 +52,7 @@ DAYS = [
 ]
 PUBLISHED_AT = datetime(2026, 11, 9, 0, 25, 3, tzinfo=timezone.utc)
 CORRECTED_AT = datetime(2026, 11, 9, 6, 0, 0, tzinfo=timezone.utc)
+RECORDED_AT = datetime(2026, 11, 11, 1, 0, 0, tzinfo=timezone.utc)
 TODAY = "2026-11-11T02:00:00Z"             # 07:30 in Amritsar on the 11th: today is published
 BEFORE = "2026-11-12T00:10:00Z"            # 05:40 in Amritsar on the 12th: today has no file yet
 
@@ -105,8 +107,23 @@ def merged(bodies):
 
 
 # ----------------------------------------------------------------------------- the two programs
+class SampleRecording:
+    """Stands in for SGPC's server: two seconds of silent MPEG frames for one day. No request is made."""
+    BODY = (b"\xff\xfb\x70\x00" + b"\0" * 309) * 80
+
+    def _file(self, url):
+        return Head(len(self.BODY), PUBLISHED_AT, None) if f"{DAYS[1][0]:%d%m%y}" in url else None
+
+    def head(self, url):
+        return self._file(url)
+
+    def get(self, url, max_bytes):
+        return self._file(url), self.BODY
+
+
 def snapshots(tmp: Path) -> dict[str, Path]:
-    """Publish DAYS and let the service write its public files: without and with the English layer."""
+    """Publish DAYS and let the service write its public files: without and with the optional layers
+    (the English lines, and one day's recording)."""
     con = open_ro(str(DB))
     try:
         fp = scripture_sha256(con)
@@ -122,6 +139,11 @@ def snapshots(tmp: Path) -> dict[str, Path]:
             report = Publisher(store, con, fp, DirSink(str(out[name])), meaning=meaning).sync(force=True)
             if report.get("skipped"):
                 raise SystemExit(f"a sample day did not prove: {report['skipped']}")
+        audio = Audio(store, DirSink(str(out["meaning"])), True, source=SampleRecording(), limits=Limits(1, 10**6, 1, 60))
+        for n in range(len(DAYS)):
+            audio.tick(RECORDED_AT + timedelta(minutes=n))
+        if len(audio.index()["days"]) != 1:
+            raise SystemExit("the sample recording was not stored")
         return out
     finally:
         con.close()
@@ -170,6 +192,22 @@ EMPTY = {
 }
 
 
+def check_recording(snapshot: Path, audio: dict) -> None:
+    """The recording route is described by hand (its answer is not JSON): prove each thing said of it."""
+    path, size = audio["url"].removeprefix(SERVER), audio["bytes"]
+    whole, part, over, gone, head = ask(snapshot, [
+        {"path": path, "now": TODAY}, {"path": path, "now": TODAY, "headers": {"Range": "bytes=0-1"}},
+        {"path": path, "now": TODAY, "headers": {"Range": f"bytes={size}-"}},
+        {"path": path.replace(D, "2026-11-09"), "now": TODAY}, {"path": path, "now": TODAY, "method": "HEAD"}])
+    got = [(a["status"], a["type"], a["length"], a["content_range"], a["cache"]) for a in (whole, part, head)]
+    want = [(200, "audio/mpeg", str(size), None, AUDIO_CACHE), (206, "audio/mpeg", "2", f"bytes 0-1/{size}", AUDIO_CACHE),
+            (200, "audio/mpeg", str(size), None, AUDIO_CACHE)]
+    if whole["revalidated"] != {"status": 304, "empty": True}:
+        raise SystemExit("the recording's ETag sent back in If-None-Match did not answer 304 with no body")
+    if got != want or over["status"] != 416 or over["content_range"] != f"bytes */{size}" or gone["status"] != 404:
+        raise SystemExit(f"the recording route does not answer as described: {got} {over} {gone}")
+
+
 def samples() -> dict[str, list[dict]]:
     """name -> the answers to that request, from each snapshot."""
     with tempfile.TemporaryDirectory() as t:
@@ -181,12 +219,14 @@ def samples() -> dict[str, list[dict]]:
                 out[name].append(ans)
         empty = Path(t) / "empty"
         empty.mkdir()
+        check_recording(dirs["meaning"], out["day"][1]["body"]["audio"])
         for name, ans in zip(EMPTY, ask(empty, [{"path": p, "now": now} for p, now in EMPTY.values()])):
             out[name].append(ans)
         return out
 
 
 # ----------------------------------------------------------------------------- the words
+AUDIO_CACHE = "public, max-age=86400"
 DATE = {"type": "string", "format": "date", "description": "A date in Amritsar, YYYY-MM-DD."}
 FIELDS = {
     "Hukamnama": {
@@ -217,6 +257,8 @@ FIELDS = {
         "terms_url": "The terms of use.",
         "lines": "Every line of the range, in order.",
         "translation": "Present only when the lines carry `en`: whose translation it is.",
+        "audio": "Present only when SGPC's recording of the day is kept here. It can appear some minutes after the "
+                 "text and can be withdrawn at any time: treat it as optional on every read.",
         "fallback_for": "Present only on `/today` answers to the Gurbani Soul app before today's Hukamnama is "
                         "published: today's date in Amritsar. The record itself is the latest published day, "
                         "under its own `amritsar_date`.",
@@ -234,6 +276,15 @@ FIELDS = {
     },
     "Attribution": {"text": "The words of the credit.", "url": "The link the credit carries."},
     "Translation": {"lang": "The translation's language.", "translator": "The translator.", "source": "The edition it comes from."},
+    "Audio": {
+        "url": "The recording. Take it from the latest answer: it changes when SGPC replaces the recording.",
+        "content_type": "The recording's media type.",
+        "duration_seconds": "How long it plays, in whole seconds.",
+        "bytes": "The size of the file.",
+        "sha256": "SHA-256 of the file, which is SGPC's own, byte for byte. Also its `ETag`.",
+        "credit": "The credit to show beside the player.",
+        "source_url": "The same recording on SGPC's site.",
+    },
     "Pending": {
         "amritsar_date": "The day asked for, in Amritsar.",
         "status": "Always `pending` here: no Hukamnama is published for this day (not yet, or it was held back).",
@@ -269,7 +320,8 @@ FIELDS = {
     },
     "Error": {
         "error": "What went wrong, in a few words.",
-        "code": "A stable code: `invalid_request`, `not_found`, `method_not_allowed`, `rate_limited` or `unavailable`.",
+        "code": "A stable code: `invalid_request`, `not_found`, `method_not_allowed`, `range_not_satisfiable`, "
+                "`rate_limited` or `unavailable`.",
         "request_id": "An id to quote when reporting a problem.",
     },
 }
@@ -277,7 +329,7 @@ ENUMS = {("Hukamnama", "status"): ["published"], ("Pending", "status"): ["pendin
          ("Status", "status_today"): ["published", "pending"]}
 FORMATS = {"amritsar_date": "date", "latest": "date", "published_at": "date-time", "expected_by": "date-time",
            "corrected_at": "date-time", "fallback_for": "date",
-           "url": "uri", "terms_url": "uri"}
+           "url": "uri", "terms_url": "uri", "source_url": "uri"}
 
 
 def describe(name: str, schema: dict) -> dict:
@@ -321,9 +373,11 @@ def components(got: dict) -> dict:
     line = day["properties"]["lines"]["items"]
     attribution = day["properties"]["attribution"]
     translation = day["properties"]["translation"]
+    audio = day["properties"]["audio"]
     day["properties"]["lines"] = {"type": "array", "items": ref("Line")}
     day["properties"]["attribution"] = ref("Attribution")
     day["properties"]["translation"] = ref("Translation")
+    day["properties"]["audio"] = ref("Audio")
     # The list without include=lines is the same record less its lines: prove it rather than say it.
     if any(b["items"] for b in bodies("empty_list")):
         raise SystemExit("an empty bucket listed a day")
@@ -346,6 +400,7 @@ def components(got: dict) -> dict:
         "Line": describe("Line", line),
         "Attribution": describe("Attribution", attribution),
         "Translation": describe("Translation", translation),
+        "Audio": describe("Audio", audio),
         "Pending": describe("Pending", merged(bodies("today_pending", "day_pending", "empty_today"))),
         "Index": describe("Index", index),
         "IndexDay": describe("IndexDay", index_day),
@@ -408,6 +463,14 @@ def build() -> dict:
     when = {"name": "date", "in": "path", "required": True, "schema": {"type": "string", "format": "date"},
             "description": "The day in Amritsar, YYYY-MM-DD: from 2026-11-01 up to today there."}
 
+    file_name = {"name": "file", "in": "path", "required": True, "schema": {"type": "string"},
+                 "description": "The file name at the end of the day's `audio.url`."}
+    byte_range = {"name": "Range", "in": "header", "required": False, "schema": {"type": "string"},
+                  "description": "One byte range, such as `bytes=0-65535`."}
+    mp3 = {"audio/mpeg": {"schema": {"type": "string", "format": "binary"}}}
+    file_headers = {**etag, "Accept-Ranges": {"schema": {"type": "string"}, "description": "`bytes`."},
+                    "Cache-Control": {"schema": {"type": "string"}, "description": f"`{AUDIO_CACHE}`."}}
+
     def op(op_id, summary, description, responses, params=()):
         return {"get": {"operationId": op_id, "tags": ["Hukamnama"], "summary": summary, "description": description,
                         "parameters": list(params),
@@ -443,6 +506,16 @@ def build() -> dict:
             "Every published day, newest first, with its date, Ang, raag, author and hash, without the text. "
             "What an archive page or a sitemap lists.",
             {"200": ok(ref("Index"), "The published days.", "`" + cache_of(got, "index") + "`.")}),
+        "/v1/hukamnama/audio/{file}": {"get": {**op(
+            "audio", "A day's recording",
+            "SGPC's recording of the day's Hukamnama, as an MP3. Use the day's `audio.url` as it is; never build this "
+            "address. Byte ranges are supported, so a player can start at once and seek. Public only while the "
+            "recording is kept here: a withdrawn one is `404`.",
+            {"200": {"description": "The whole recording.", "content": mp3, "headers": file_headers},
+             "206": {"description": "The part asked for in `Range`.", "content": mp3, "headers": {
+                 **file_headers, "Content-Range": {"schema": {"type": "string"}, "description": "Which bytes these are."}}},
+             "404": err("There is no such recording, or it was withdrawn."),
+             "416": err("The range starts past the end of the file.")}, [file_name, byte_range])["get"], "tags": ["Audio"]}},
         "/v1/status": {"get": {**op(
             "status", "Is today's published?",
             "Whether today's Hukamnama is published yet, and the latest published date.",
@@ -479,6 +552,7 @@ def build() -> dict:
         "servers": [{"url": SERVER, "description": "The public API."}],
         "security": [],
         "tags": [{"name": "Hukamnama", "description": "The day's Hukamnama, past days, and the list of published days."},
+                 {"name": "Audio", "description": "SGPC's recording of the day, when it is kept here."},
                  {"name": "Status", "description": "Whether today's Hukamnama is published."}],
         "paths": paths,
         "components": {"schemas": components(got)},

@@ -6,8 +6,8 @@ sidebar:
   order: 7
   label: "Hukamnama: each morning"
 verified:
-  commit: a16ec9ad
-  date: "2026-11-22"
+  commit: 7844d4f2
+  date: "2026-12-25"
 ---
 # Runbook: the Hukamnama each morning
 
@@ -15,11 +15,11 @@ What the owner does, and when, for the daily Hukamnama · Sri Harmandir Sahib. H
 works is [the Hukamnama service](../../architecture/hukamnama.md); the Render service, its secrets,
 backup and push key are [the service runbook](hukamnama-service.md).
 
-There are **two services, each with its own state** (checked 2026-11-22):
+There are **two services, each with its own state** (checked 2026-12-25):
 
 | | Service | `/health` | Who reads it |
 |---|---|---|---|
-| Production | `sggs-hukamnama-prod` | `https://api.gurbanisoul.com/health` (the Worker passes it on) | the website, the public API; sending is off |
+| Production | `sggs-hukamnama-prod` | `https://api.gurbanisoul.com/health` (the Worker passes it on) | the website, the public API, App Store builds (sending is on) |
 | Staging | `sggs-hukamnama-staging` | `https://api-staging.gurbanisoul.com/health` | the staging website, TestFlight builds (sending is on) |
 
 Each decides every morning on its own, so a held day is held on both, and every owner decision
@@ -42,7 +42,8 @@ The rule behind every step: **late is acceptable, wrong is not.** A held day is 
 - **The dead-man issue.** `hukamnama-deadman.yml` reads both services' `/health`, scheduled at
   05:37, 07:17 and 14:23 IST (in practice 6-9 h later: GitHub's cron).
   When the service is unreachable, the poller is stale (no poll for 15 minutes inside 05:00–14:00
-  IST), nothing is published by 07:00 IST, or the service raised any other alert today, it opens
+  IST), nothing is published by 07:00 IST, or the service raised any other alert today (except
+  `published_variant` and the two recording alerts, which need no rescue: the day is published), it opens
   one issue titled "Hukamnama service: problem on <date> (Amritsar)" (with ` [production]` for
   production), and later runs comment on it.
   It also posts to your phone (the same topic), which covers the service being down. It never
@@ -80,11 +81,14 @@ python -m hukamnama hold    <date> --by <you> --reason "<why>"
 python -m hukamnama resend  <date> --by <you> --reason "<why>"
 python -m hukamnama correct <date> --first-line <id> --last-line <id> --by <you> --reason "<why>"
 python -m hukamnama pause   --by <you> --reason "<why>"                # and resume, the same way
+python -m hukamnama audio   status                                  # and hide / show <date>, delete-all
 ```
 
-`<date>` is the **Amritsar** date, `YYYY-MM-DD`. Every one of these except `show` writes the
+`<date>` is the **Amritsar** date, `YYYY-MM-DD`. Every one of these except `show` and `audio status` writes the
 `audit` table with your name and reason. `approve` and `hold` overwrite the day's decision; an
-automatic publish never replaces an owner decision afterwards. `correct` works only on a
+automatic publish never replaces an owner decision afterwards. The `audio` commands act on the
+recording only, never the text ([the service runbook](hukamnama-service.md#the-recording)); on
+2026-12-25 only staging's build had them. `correct` works only on a
 published day (use `approve` for a held or undecided one). A change made this way reaches the snapshot files within one
 poll interval.
 
@@ -102,7 +106,8 @@ gets an old day's notification.
 ## A held day
 
 `held_no_match` (the page does not equal any corpus run, and is not a one-or-two vowel-sign variant
-of exactly one run) or `held_veto` (sgpc.net shows a different Ang).
+of exactly one run) or `held_veto` (sgpc.net shows a different Ang, or an opening that is neither
+the corpus's nor, on a variant day, hs.sgpc.net's own spelling of it).
 
 A page that differs from one corpus run only by a vowel sign or two is no longer held: it is
 published from the corpus as `auto-variant` with a `published_variant` alert naming each word
@@ -159,6 +164,7 @@ Close the day's dead-man issue with a line saying what you decided.
 | `late`, `not_published` | Open hs.sgpc.net. If SGPC has not published, there is nothing to do. If it has, look at `last_tick_action` and the other alerts. |
 | `hs_layout_changed`, `hs_parse_failing` | SGPC changed its page. Keep the day's fetch archive (`/var/data/archive/<date>/`), fix the parser in a pull request with that page as a fixture. Approve the day by hand meanwhile. |
 | `push_breaker`, `push_auth_failed`, `push_payload_too_large`, `device_flood` | [The service runbook, Push](hukamnama-service.md#push-apns). |
+| `audio_missing`, `audio_refused` | The Hukamnama is published; only the recording is absent, and the service asks again by itself. For a recording that is served but wrong, `audio hide` ([the service runbook](hukamnama-service.md#the-recording)). |
 | The poller is stale or the service unreachable | Render → service → Logs and Events; restart it. Its state is on the disk. |
 
 ## Deploys and the freeze

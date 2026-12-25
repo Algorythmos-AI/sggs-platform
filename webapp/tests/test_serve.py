@@ -173,6 +173,73 @@ class AbuseResistance(unittest.TestCase):
 
 
 @skip_no_db
+class RepeatedLines(unittest.TestCase):
+    """A line printed on several Angs is found on whichever of them the caller names."""
+
+    @classmethod
+    def setUpClass(cls):
+        import collections
+        from verify import _clean_gurmukhi
+        cls.lines = collections.defaultdict(dict)
+        for r in serve.db().execute("SELECT id, ang, gurmukhi, translit FROM lines WHERE is_header=0 ORDER BY id"):
+            key = _clean_gurmukhi(r["gurmukhi"])
+            if len(key.split()) >= 4:
+                cls.lines[key].setdefault(r["ang"], (r["id"], r["gurmukhi"], r["translit"]))
+        cls.repeated = [on for on in cls.lines.values() if len(on) > 1][::8]
+
+    def verify(self, q, ang):
+        return serve.api("/api/verify", {"q": [q], "ang": [str(ang)]})
+
+    def test_every_ang_that_prints_the_line_matches(self):
+        self.assertGreater(len(self.repeated), 20)
+        for on in self.repeated:
+            for ang, (_, gurmukhi, translit) in on.items():
+                for q in (gurmukhi, translit):
+                    r = self.verify(q, ang)
+                    self.assertTrue(r["verdict"].endswith("+ANG_MATCH"), (ang, r["verdict"]))
+                    self.assertEqual(r["ang"], ang)
+                    row = serve.db().execute("SELECT ang, gurmukhi FROM lines WHERE id=?", (r["matched_line_id"],)).fetchone()
+                    self.assertEqual((row["ang"], row["gurmukhi"]), (ang, r["gurmukhi"]))
+
+    def test_a_fragment_matches_on_every_ang_too(self):
+        checked = 0
+        for on in self.repeated:
+            for ang, (_, gurmukhi, _) in on.items():
+                r = self.verify(" ".join(gurmukhi.split()[:3]), ang)
+                if r["verdict"].startswith("VERIFIED_PARTIAL"):
+                    checked += 1
+                    self.assertTrue(r["verdict"].endswith("+ANG_MATCH"), (ang, r["verdict"]))
+        self.assertGreater(checked, 20)
+
+    def test_an_ang_without_the_line_is_still_a_mismatch(self):
+        for on in self.repeated:
+            _, gurmukhi, _ = next(iter(on.values()))
+            wrong = next(a for a in range(1, 1431) if a not in on)
+            plain = serve.api("/api/verify", {"q": [gurmukhi]})
+            r = self.verify(gurmukhi, wrong)
+            self.assertEqual(r["verdict"], f"{plain['verdict']}+ANG_MISMATCH(actual={plain['ang']})")
+            self.assertEqual(r["matched_line_id"], plain["matched_line_id"])
+
+
+class BlobPaging(unittest.TestCase):
+    """The last-resort tier pages through all its matches. The pinned database has no norm_blob
+    column (the tier is off there), so this runs on a small table that has one."""
+
+    def test_pages_join_up_to_the_full_ranking(self):
+        import sqlite3
+        from unittest import mock
+        from sggs import search
+        con = sqlite3.connect(":memory:")
+        con.row_factory = sqlite3.Row
+        blob = "".join(search.roman_norm("satnaamkartapurakh").split())
+        con.execute("CREATE TABLE lines (id INTEGER, is_header INT, norm_blob TEXT)")
+        con.executemany("INSERT INTO lines VALUES (?, 0, ?)", [(i, blob + "k" * i) for i in range(9)])
+        with mock.patch.object(search, "db", lambda: con), mock.patch.object(search, "LINE_COLS", "id"):
+            pages = [search.blob_search("satnaamkartapurakh", 4, o) or [] for o in (0, 4, 8, 12)]
+        self.assertEqual([[r["id"] for r in p] for p in pages], [[0, 1, 2, 3], [4, 5, 6, 7], [8], []])
+
+
+@skip_no_db
 class ConstellationV2(unittest.TestCase):
     """Constellation v2 invariants: the maths always closes, every pair verse carries both themes'
     words, the distinctive order is theme_network's PPMI order, and every lens narrows, never adds."""

@@ -38,7 +38,7 @@ Source: `ios/tests/test_ios_gates.py` in gurbani-soul-ios, read at the pinned co
 ## The one exception: the Hukamnama
 
 The Hukamnama from Sri Harmandir Sahib
-([what the app does](what-the-app-does.md#hukamnama--sri-harmandir-sahib-testflight-only)) is the one
+([what the app does](what-the-app-does.md#hukamnama--sri-harmandir-sahib)) is the one
 exception to the rules above. TestFlight builds carried it from 1.6.4; App Store builds compiled it
 out until 1.7.7, when the G3 copy review and the G4 privacy review were signed (2026-11-25) and the
 privacy text, the label and the privacy manifest changed together. The card, page and widget read
