@@ -82,15 +82,17 @@ response that changed by one byte blocks the release ([contract and OpenAPI](../
 Between releases nothing is assumed. The data canary samples production and compares it, byte for
 byte, with the pinned database:
 
-<!-- sggs:code file="tools/data_canary.py" lines="1-19" -->
+<!-- sggs:code file="tools/data_canary.py" lines="1-21" -->
 Source: [`tools/data_canary.py`](../../tools/data_canary.py) — its docstring states exactly what is compared.
 
-`.github/workflows/data-canary.yml` runs it every six hours against the API origin **and** through the
-public site (so a stale CDN copy is caught too), with 500 random lines and 12 random Angs plus Angs 1,
+`.github/workflows/data-canary.yml` runs it every six hours through the public site
+(so a stale CDN copy is caught too) **and** against the Render standby, with 500 random lines and 12 random Angs plus Angs 1,
 712 and 1430, then replays the golden contract over HTTP. A difference opens an issue with the seed,
 so the exact failure can be replayed.
 
-**Fails closed:** scripture is never "close enough" — one differing byte is a failure.
+**Fails closed:** scripture is never "close enough" — one differing byte is a failure, and so is a
+public site that could not be read. Only the standby may go unchecked, with a warning, when Render's
+bot protection answers instead of the API; the contract replay is then skipped too.
 
 ## 5. Bundle — the app carries the same bytes, certified
 

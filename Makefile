@@ -39,7 +39,7 @@ harnesses: ## search regression harnesses (roundtrip + casual quotes) → qa/res
 	python3 tools/casual_quote_harness.py
 
 canary: ## production serves the pinned scripture byte for byte (sample of lines + whole Angs, API and site)
-	python3 tools/data_canary.py --origin https://sggs-knowledge-base.onrender.com --origin https://gurbanisoul.com
+	python3 tools/data_canary.py --origin https://gurbanisoul.com --standby https://sggs-knowledge-base.onrender.com
 
 slices: ## cut every service's database slice from the pinned DB into build/slices/ (proven equal in content)
 	for m in reader search verify insights knowledge; do python3 tools/slice_db.py --modules $$m --out build/slices/$$m.sqlite || exit 1; done

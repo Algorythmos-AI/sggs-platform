@@ -12,9 +12,11 @@ rows, byte for byte:
 
 Any difference, missing line or unreachable origin is a failure (exit 1). Scripture is never
 "close enough": a stale CDN copy, a wrong database behind the API or bit rot all fail here.
+One exception, for a --standby origin only: a host that answers with a bot challenge served no
+scripture to compare, so it is reported as NOT CHECKED (a warning), never as a difference.
 
-    python3 tools/data_canary.py --origin https://sggs-knowledge-base.onrender.com \\
-        --origin https://gurbanisoul.com --sample 500 --angs 12
+    python3 tools/data_canary.py --origin https://gurbanisoul.com \\
+        --standby https://sggs-knowledge-base.onrender.com --sample 500 --angs 12
 
 Stdlib only. The seed is printed so any failure can be replayed exactly (--seed).
 """
@@ -22,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import sqlite3
 import sys
@@ -36,6 +39,15 @@ ANG_FIELDS = ("gurmukhi", "comp_id", "is_header", "line_no")
 ANCHOR_ANGS = (1, 712, 1430)
 BATCH = 300          # /api/lines serves at most 300 ids per request
 RETRIES = 4
+
+
+class Challenged(RuntimeError):
+    """The host's bot protection answered instead of the API: nothing was served, right or wrong."""
+
+
+def is_challenge(headers) -> bool:
+    """Cloudflare (in front of Render) and Vercel both name a challenge in a response header."""
+    return any((headers.get(h) or "").lower() == "challenge" for h in ("cf-mitigated", "x-vercel-mitigated"))
 
 
 def connect(db: Path) -> sqlite3.Connection:
@@ -55,6 +67,8 @@ def get_json(url: str, timeout: int = 60):
                 return json.loads(r.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             last = e
+            if is_challenge(e.headers):      # a retry seconds later meets the same challenge
+                raise Challenged(f"bot challenge (HTTP {e.code}) at {url.split('?')[0]}") from None
             if e.code < 500 and e.code != 429:
                 raise
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
@@ -97,41 +111,58 @@ def compare_ang(con, origin: str, ang: int, fetch=get_json) -> list[str]:
     return problems
 
 
-def run(db: Path, origins: list[str], sample: int, n_angs: int, seed: int, fetch=get_json) -> list[str]:
+def run(db: Path, origins: list[str], sample: int, n_angs: int, seed: int, fetch=get_json,
+        standbys: tuple[str, ...] | list[str] = (), unchecked: list[str] | None = None) -> list[str]:
+    """The problems found. A challenged standby is appended to `unchecked` instead; anything it did
+    serve before the challenge is still compared, and a difference there is still a problem."""
     con = connect(db)
     all_ids = [r[0] for r in con.execute("SELECT id FROM lines ORDER BY id")]
     rng = random.Random(seed)
     ids = sorted(set(rng.sample(all_ids, min(sample, len(all_ids))) + [all_ids[0], all_ids[-1]]))
     angs = sorted(set(rng.sample(range(1, 1431), n_angs)) | set(ANCHOR_ANGS))
     problems = []
-    for origin in origins:
+    for origin, standby in [(o, False) for o in origins] + [(o, True) for o in standbys]:
         origin = origin.rstrip("/")
         try:
             problems += compare_lines(con, origin, ids, fetch)
             for ang in angs:
                 problems += compare_ang(con, origin, ang, fetch)
+        except Challenged as e:
+            if standby and unchecked is not None:
+                unchecked.append(f"{origin}: {e}")
+            else:                        # the site readers use must be proven: not checked is a failure
+                problems.append(f"{origin}: could not be checked, {e}")
         except Exception as e:           # unreachable is a failure too, reported per origin
             problems.append(f"{origin}: {e}")
-    print(f"data canary: seed {seed} · {len(ids)} lines + {len(angs)} Angs × {len(origins)} origin(s)")
+    print(f"data canary: seed {seed} · {len(ids)} lines + {len(angs)} Angs × {len(origins) + len(standbys)} origin(s)")
     return problems
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--db", type=Path, default=ROOT / "db" / "sggs.sqlite")
-    ap.add_argument("--origin", action="append", required=True, help="repeat for each origin to check")
+    ap.add_argument("--origin", action="append", required=True, help="must be proven; repeat for each origin to check")
+    ap.add_argument("--standby", action="append", default=[],
+                    help="also compared, but a bot challenge there is a warning, not a failure; repeatable")
     ap.add_argument("--sample", type=int, default=500)
     ap.add_argument("--angs", type=int, default=12)
     ap.add_argument("--seed", type=int, default=None)
     a = ap.parse_args(argv)
     seed = a.seed if a.seed is not None else int(time.time())
-    problems = run(a.db, a.origin, a.sample, a.angs, seed)
+    unchecked: list[str] = []
+    problems = run(a.db, a.origin, a.sample, a.angs, seed, standbys=a.standby, unchecked=unchecked)
+    for u in unchecked:
+        print(f"::warning::NOT CHECKED — {u}")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            out.write(f"standby_checked={'false' if unchecked else 'true'}\n")
     for p in problems[:50]:
         print(f"::error::{p}")
     if problems:
         print(f"RESULT: FAIL — {len(problems)} difference(s); replay with --seed {seed}")
         return 1
-    print("RESULT: PASS — every sampled line and Ang is byte-identical to the pinned database")
+    print("RESULT: PASS — every sampled line and Ang is byte-identical to the pinned database"
+          + (f" ({len(unchecked)} standby origin(s) not checked)" if unchecked else ""))
     return 0
 
 
