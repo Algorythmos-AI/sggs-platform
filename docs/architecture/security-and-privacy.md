@@ -123,7 +123,10 @@ Store Connect, redirects permanently to `/en/privacy`:
 - **The Hukamnama notification**, when a reader turns it on, registers with Apple's push service
   and sends the Hukamnama service three things: the device token, when to notify, and which
   edition of the text the app holds. Turning it off deletes the token; an unused token is deleted
-  after 180 days. The policy states this in its own item (`#hukamnama-notification`).
+  after 180 days. Turning it on and off both pass through Cloudflare (the edge Worker, whose
+  code hands them on and stores none of it; the logs Cloudflare and Render keep themselves are an
+  account setting, not visible from this repository), and the state backup, where it is on, is kept in Cloudflare R2, tokens
+  included. The policy names Render, Cloudflare and Apple for this, and states it in its own item (`#hukamnama-notification`).
 - **The Knowledge Base pages** load no analytics and set no cookies. Preferences, reading
   positions, pins and a rounded location (about 1 km) stay in the browser's storage. The raag
   clock asks for location only when the reader presses "Use my location" in solar mode, and
